@@ -1,0 +1,1619 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>一只鸡</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background-color: #050507;
+            color: #f2f3f5;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Inter", sans-serif;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 手机端全屏铺满，桌面端居中深色手机画框 */
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            background-color: #0d0d0f;
+            overflow: hidden;
+            transform-origin: center center;
+        }
+
+        @media (min-width: 520px) {
+            #stage {
+                width: min(390px, 92vw);
+                height: min(844px, 94dvh);
+                aspect-ratio: 9 / 19.5;
+                border-radius: 42px;
+                box-shadow:
+                    0 36px 90px -16px rgba(0, 0, 0, 0.95),
+                    0 0 0 1px rgba(255, 255, 255, 0.08),
+                    inset 0 0 40px rgba(0, 0, 0, 0.5);
+            }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 聊天气泡向内轻微 Spring 阻尼微弹动画 */
+        @keyframes bubbleInLeft {
+            0% { opacity: 0; transform: scale(0.85) translateY(12px) translateX(-8px); }
+            65% { opacity: 1; transform: scale(1.018) translateY(-1px) translateX(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0) translateX(0); }
+        }
+        @keyframes bubbleInRight {
+            0% { opacity: 0; transform: scale(0.85) translateY(12px) translateX(8px); }
+            65% { opacity: 1; transform: scale(1.018) translateY(-1px) translateX(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0) translateX(0); }
+        }
+        .anim-bubble-left {
+            transform-origin: bottom left;
+            animation: bubbleInLeft 0.44s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+        }
+        .anim-bubble-right {
+            transform-origin: bottom right;
+            animation: bubbleInRight 0.44s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+        }
+
+        /* 光标闪烁 */
+        @keyframes blink {
+            0%, 48% { opacity: 1; }
+            52%, 100% { opacity: 0; }
+        }
+        .input-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.12em;
+            background: #5e8fc5;
+            vertical-align: -0.16em;
+            margin-left: 1px;
+            border-radius: 1px;
+            animation: blink 0.9s infinite;
+        }
+        .notes-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.2em;
+            background: #e5b84b;
+            vertical-align: -0.2em;
+            margin-left: 2px;
+            animation: blink 0.85s infinite;
+        }
+
+        /* iOS 夜间模式全键盘按键 */
+        .ios-key {
+            position: relative;
+            background-color: #48484a;
+            color: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.05s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.05s ease;
+        }
+        .ios-key-func {
+            background-color: #2c2c2e;
+            color: #f2f2f7;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.06s ease;
+        }
+        .ios-key-confirm {
+            background-color: #5c504b;
+            color: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.06s ease;
+        }
+        .ios-key.pressed {
+            background-color: #2c2c2e !important;
+            color: #98989d !important;
+            z-index: 30;
+        }
+        .ios-key-func.pressed {
+            background-color: #48484a !important;
+            transform: scale(0.95);
+        }
+        .ios-key-confirm.pressed {
+            background-color: #746660 !important;
+            transform: scale(0.95);
+        }
+
+        /* 精致紧凑版 iOS 夜间按键弹出预览气泡 (Compact Key Pop-up) */
+        .key-popup {
+            position: absolute;
+            bottom: calc(100% + 5px);
+            left: 50%;
+            transform: translateX(-50%) scale(0.86);
+            width: 40px;
+            height: 48px;
+            background: linear-gradient(180deg, #27272b 0%, #1c1c1f 100%);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.22);
+            border-radius: 8px 8px 5px 5px;
+            box-shadow: 0 8px 18px rgba(0, 0, 0, 0.78), 0 0 8px rgba(255, 255, 255, 0.06);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 21px;
+            font-weight: 500;
+            line-height: 1;
+            opacity: 0;
+            pointer-events: none;
+            z-index: 80;
+            transition: opacity 0.04s ease, transform 0.05s cubic-bezier(0.22, 1, 0.36, 1);
+        }
+        .key-popup::before {
+            content: "";
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 11px;
+            height: 6px;
+            background-color: rgba(255, 255, 255, 0.22);
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+        }
+        .key-popup::after {
+            content: "";
+            position: absolute;
+            top: calc(100% - 1px);
+            left: 50%;
+            transform: translateX(-50%);
+            width: 9px;
+            height: 5px;
+            background-color: #1c1c1f;
+            clip-path: polygon(0 0, 100% 0, 50% 100%);
+        }
+        .ios-key.pressed .key-popup {
+            opacity: 1;
+            transform: translateX(-50%) scale(1);
+        }
+        /* 左右边缘按键防裁切偏移 */
+        .ios-key.edge-left .key-popup {
+            left: 0;
+            transform: translateX(0) scale(0.86);
+        }
+        .ios-key.edge-left.pressed .key-popup {
+            transform: translateX(0) scale(1);
+        }
+        .ios-key.edge-left .key-popup::before,
+        .ios-key.edge-left .key-popup::after {
+            left: 14px;
+            transform: none;
+        }
+        .ios-key.edge-right .key-popup {
+            left: auto;
+            right: 0;
+            transform: translateX(0) scale(0.86);
+        }
+        .ios-key.edge-right.pressed .key-popup {
+            transform: translateX(0) scale(1);
+        }
+        .ios-key.edge-right .key-popup::before,
+        .ios-key.edge-right .key-popup::after {
+            left: auto;
+            right: 14px;
+            transform: none;
+        }
+
+        /* 角落人形黑影极微弱呼吸感 */
+        @keyframes shadowBreathe {
+            0%, 100% { opacity: 0.82; transform: translate(0, 0) scale(1); }
+            50% { opacity: 0.96; transform: translate(1.2px, -0.8px) scale(1.012); }
+        }
+        .corner-shadow-figure {
+            animation: shadowBreathe 3.4s ease-in-out infinite;
+        }
+
+        /* 拨号盘按键 */
+        .dial-btn {
+            background-color: #2c2c2e;
+            transition: transform 0.08s ease, background-color 0.08s ease;
+        }
+        .dial-btn.pressed {
+            background-color: #56565a !important;
+            transform: scale(0.94);
+        }
+
+        /* 轻微自然按压反馈（无光圈波纹） */
+        .subtle-press {
+            transform: scale(0.96) !important;
+            opacity: 0.78 !important;
+            transition: transform 0.12s ease, opacity 0.12s ease !important;
+        }
+
+        /* 第四幕：极轻微呼吸感颤抖 */
+        @keyframes breathingTremble {
+            0%, 100% { transform: translate(0, 0) scale(1); }
+            25% { transform: translate(-0.9px, 0.6px) scale(1.002); }
+            50% { transform: translate(0.8px, -0.5px) scale(1); }
+            75% { transform: translate(-0.6px, -0.6px) scale(1.0015); }
+        }
+        .stage-tremble {
+            animation: breathingTremble 1.5s ease-in-out infinite;
+        }
+
+        /* 第五幕：轻微噪点闪烁 */
+        @keyframes staticFlicker {
+            0%, 100% { opacity: 0; }
+            20% { opacity: 0.24; }
+            40% { opacity: 0.06; }
+            65% { opacity: 0.32; }
+            85% { opacity: 0.1; }
+        }
+        .noise-overlay {
+            background-image: radial-gradient(rgba(255, 255, 255, 0.35) 0.5px, transparent 0.5px);
+            background-size: 3px 3px;
+        }
+        .flicker-active {
+            animation: staticFlicker 0.35s steps(3, end) 2;
+        }
+
+        /* 8秒倒计时细线 */
+        @keyframes countdownLine {
+            from { transform: scaleX(1); }
+            to { transform: scaleX(0); }
+        }
+        .countdown-running {
+            transform-origin: left center;
+            animation: countdownLine 8s linear forwards;
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 外链背景音乐（与剧本严格同步） -->
+    <audio id="bgm" src="https://771553.xyz/file/studio/28l3A5CPJKjIbslu.mp3" preload="auto" playsinline></audio>
+
+    <!-- 主舞台 -->
+    <main id="stage">
+
+        <!-- 噪点闪烁层 -->
+        <div id="static-noise" class="noise-overlay pointer-events-none absolute inset-0 z-[9995] opacity-0"></div>
+
+        <!-- =================================================================
+             1. 底层视图 A：iOS 夜间模式备忘录（第二幕滑出露出）
+             ================================================================= -->
+        <section id="view-notes" class="absolute inset-0 z-10 bg-[#121214] flex flex-col opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="pt-11 pb-3 px-4 border-b border-white/[0.06] flex items-center justify-between text-[#e5b84b] text-[15px]">
+                <div class="flex items-center gap-1">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>备忘录</span>
+                </div>
+                <span class="mr-11 text-[13px] text-[#8e8e93]">今天 03:18</span>
+            </div>
+            <div class="flex-1 px-5 pt-6">
+                <div class="text-[22px] font-mono font-semibold text-[#f2f2f7] tracking-widest mb-4">///</div>
+                <div class="text-[16.5px] leading-[1.85] text-[#e5e5ea] whitespace-pre-line font-normal">
+                    <span id="notes-text"></span><span class="notes-cursor"></span>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2. 底层视图 B：iOS 夜间模式拨号盘（第三幕滑出露出）
+             ================================================================= -->
+        <section id="view-dialer" class="absolute inset-0 z-10 bg-[#0c0c0e] flex flex-col justify-between pt-16 pb-10 px-8 opacity-0 pointer-events-none transition-opacity duration-300">
+            <div class="text-center min-h-[76px] flex flex-col items-center justify-center">
+                <div id="dial-display" class="text-[36px] font-light tracking-[0.12em] text-white h-[44px]"></div>
+                <div id="dial-sub" class="text-[12.5px] text-[#8e8e93] mt-1 opacity-0 transition-opacity duration-200">紧急报警服务</div>
+            </div>
+
+            <div class="grid grid-cols-3 gap-x-6 gap-y-4 max-w-[276px] mx-auto w-full">
+                <div data-dial="1" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">1</span><span class="text-[9px] tracking-widest text-transparent mt-0.5">.</span></div>
+                <div data-dial="2" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">2</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">ABC</span></div>
+                <div data-dial="3" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">3</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">DEF</span></div>
+                <div data-dial="4" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">4</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">GHI</span></div>
+                <div data-dial="5" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">5</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">JKL</span></div>
+                <div data-dial="6" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">6</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">MNO</span></div>
+                <div data-dial="7" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">7</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">PQRS</span></div>
+                <div data-dial="8" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">8</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">TUV</span></div>
+                <div data-dial="9" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">9</span><span class="text-[9px] tracking-widest text-[#aeaeb2] mt-0.5">WXYZ</span></div>
+                <div data-dial="*" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex items-center justify-center text-[30px] text-white">*</div>
+                <div data-dial="0" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex flex-col items-center justify-center"><span class="text-[28px] leading-none text-white">0</span><span class="text-[10px] text-[#aeaeb2] leading-none mt-0.5">+</span></div>
+                <div data-dial="#" class="dial-btn w-[72px] h-[72px] mx-auto rounded-full flex items-center justify-center text-[26px] text-white">#</div>
+            </div>
+
+            <div class="flex justify-center pt-2">
+                <div id="btn-call-green" class="w-[70px] h-[70px] rounded-full bg-[#30d158] flex items-center justify-center shadow-[0_6px_24px_rgba(48,209,88,0.35)] transition-transform duration-150">
+                    <svg class="w-8 h-8 text-white fill-current" viewBox="0 0 24 24">
+                        <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             3. 底层视图 C：110 通话中 & 暗红“无服务 / 信号中断”
+             ================================================================= -->
+        <section id="view-calling" class="absolute inset-0 z-20 bg-gradient-to-b from-[#17181d] via-[#0e0f12] to-[#08080a] flex flex-col justify-between items-center pt-20 pb-14 px-6 opacity-0 pointer-events-none transition-opacity duration-250">
+            <!-- 顶栏信号中断警示 -->
+            <div id="signal-warning" class="absolute top-12 left-4 right-16 bg-[#7f1d1d]/90 border border-red-500/40 rounded-xl px-3.5 py-2 flex items-center justify-center gap-2 text-[12px] font-medium text-[#fecaca] opacity-0 -translate-y-4 transition-all duration-250">
+                <span class="w-2 h-2 rounded-full bg-red-400 animate-pulse"></span>
+                <span>无服务 / 信号中断</span>
+            </div>
+
+            <div class="text-center mt-8">
+                <div class="text-[38px] font-light tracking-widest text-white">110</div>
+                <div id="calling-status" class="text-[14px] text-[#aeaeb2] mt-2 tracking-wide">正在呼叫...</div>
+            </div>
+
+            <div class="w-[68px] h-[68px] rounded-full bg-[#ff453a] flex items-center justify-center shadow-[0_6px_24px_rgba(255,69,58,0.35)]">
+                <svg class="w-7 h-7 text-white fill-current rotate-[135deg]" viewBox="0 0 24 24">
+                    <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+                </svg>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             4. 主视图：极简深色聊天界面 + iOS 夜间全键盘
+             ================================================================= -->
+        <section id="view-chat" class="absolute inset-0 z-30 bg-[#0d0d0f] flex flex-col transition-transform duration-300 ease-out">
+            <!-- 顶部微暗角 -->
+            <div class="pointer-events-none absolute top-0 left-0 right-0 h-14 bg-gradient-to-b from-[#0d0d0f] via-[#0d0d0f]/80 to-transparent z-10"></div>
+
+            <!-- 聊天消息区 -->
+            <div id="chat-viewport" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-12 pb-3 flex flex-col justify-end">
+                <div id="messages-list" class="flex flex-col gap-2.5 w-full"></div>
+            </div>
+
+            <!-- 底部输入栏 + iOS 夜间键盘 -->
+            <footer class="bg-[#161618] border-t border-white/[0.05] shrink-0 z-20 flex flex-col">
+                <div class="px-3 py-2 flex items-center gap-2">
+                    <div class="flex-1 min-h-[38px] bg-[#0d0d0f] border border-white/[0.08] rounded-[20px] px-3.5 py-1.5 flex items-center text-[14.5px] leading-snug text-[#f2f2f7]">
+                        <span id="typed-text" class="break-all"></span><span class="input-cursor"></span>
+                        <span id="input-placeholder" class="text-[#636366] text-[14px] pointer-events-none">发消息...</span>
+                    </div>
+                </div>
+
+                <!-- 苹果 iOS 夜间模式中文全键盘 -->
+                <div id="ios-keyboard" class="bg-[#1c1c1e] flex flex-col overflow-visible transition-all duration-300 ease-out" style="height: 294px;">
+                    <!-- 顶部两层候选区 -->
+                    <div class="bg-[#1c1c1e] border-b border-white/[0.06] px-2.5 pt-1 pb-1.5 flex flex-col justify-center min-h-[54px]">
+                        <div class="h-4 flex items-center">
+                            <span id="pinyin-bar" class="text-[11.5px] font-mono tracking-wide text-[#aeaeb2] pl-0.5"></span>
+                        </div>
+                        <div id="candidate-bar" class="h-7 flex items-center gap-1.5 overflow-hidden mt-0.5">
+                            <span class="text-[12px] text-[#636366] pl-0.5">简体拼音</span>
+                        </div>
+                    </div>
+
+                    <!-- 按键区 -->
+                    <div class="px-[4px] pt-2 pb-1 flex flex-col gap-[10px] flex-1">
+                        <div id="kb-r1" class="flex gap-[5px] justify-center"></div>
+                        <div id="kb-r2" class="flex gap-[5px] justify-center px-[4.5%]"></div>
+                        <div id="kb-r3" class="flex gap-[5px] justify-center"></div>
+                        <div class="flex gap-[6px] justify-center items-center">
+                            <div data-key="123" class="ios-key-func h-[40px] w-[13%] text-[13px] font-medium flex items-center justify-center">123</div>
+                            <div data-key="EMOJI" class="ios-key-func h-[40px] w-[11%] flex items-center justify-center">
+                                <svg class="w-5 h-5 text-[#e5e5ea]" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <div data-key="SPACE" class="ios-key h-[40px] flex-1 text-[14px] font-normal text-[#f2f2f7] flex items-center justify-center">空格</div>
+                            <div data-key="CONFIRM" class="ios-key-confirm h-[40px] w-[23%] text-[14px] font-medium flex items-center justify-center">确认</div>
+                        </div>
+                    </div>
+
+                    <!-- 底部小地球与指示条 -->
+                    <div class="h-9 px-6 flex items-center justify-between text-[#aeaeb2] pb-1">
+                        <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9.5"/><path d="M2.8 9h18.4M2.8 15h18.4M12 2.5a14.5 14.5 0 0 0 0 19M12 2.5a14.5 14.5 0 0 1 0 19"/>
+                        </svg>
+                        <div class="w-28 h-1 bg-white/25 rounded-full"></div>
+                        <svg class="w-5 h-5 opacity-70" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.5a4 4 0 004-4V7a4 4 0 10-8 0v7.5a4 4 0 004 4zM19 11.5v3a7 7 0 01-14 0v-3M12 21.5v-3"/>
+                        </svg>
+                    </div>
+                </div>
+            </footer>
+        </section>
+
+        <!-- =================================================================
+             5. 第一幕全屏：纯 CSS 昏暗卧室偷拍图特写（含角落人形黑影）
+             ================================================================= -->
+        <div id="photo-modal" class="absolute inset-0 z-40 bg-black flex items-center justify-center opacity-0 pointer-events-none scale-95 transition-all duration-300 ease-out">
+            <div class="relative w-full h-full overflow-hidden bg-[#050608]">
+                <!-- 微弱蓝灰月光缝隙 -->
+                <div class="absolute top-0 right-[18%] w-[22%] h-[62%] bg-gradient-to-b from-[#64748b]/18 via-[#475569]/08 to-transparent blur-[18px] rotate-[-8deg]"></div>
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_62%_34%,rgba(58,68,84,0.22),rgba(4,4,6,0.97)_74%)]"></div>
+
+                <!-- 左侧暗处门框/墙角纵深 -->
+                <div class="absolute inset-y-0 left-0 w-[30%] bg-gradient-to-r from-black via-[#090a0d]/95 to-transparent border-r border-white/[0.03]"></div>
+
+                <!-- 角落人形黑影轮廓（头、颈与微倾双肩在暗角静静伫立） -->
+                <div class="corner-shadow-figure pointer-events-none absolute top-[20%] left-[-3%] w-[42%] h-[56%] z-10">
+                    <!-- 头部黑影 -->
+                    <div class="absolute top-[5%] left-[25%] w-[54px] h-[68px] rounded-[50%_50%_46%_46%] bg-[#010102] blur-[4px] shadow-[0_0_24px_rgba(0,0,0,0.98)]"></div>
+                    <!-- 颈部与微倾肩背轮廓 -->
+                    <div class="absolute top-[68px] left-[8%] w-[128px] h-[225px] rounded-[46%_54%_18%_10%] bg-gradient-to-b from-[#010102] via-[#030305] to-transparent blur-[5.5px] rotate-[5deg]"></div>
+                    <!-- 极微弱冷灰轮廓反光 -->
+                    <div class="absolute top-[14%] left-[60%] w-[5px] h-[42px] rounded-full bg-white/[0.045] blur-[3.5px] rotate-[6deg]"></div>
+                </div>
+
+                <!-- 床角与凌乱深色被子轮廓 -->
+                <div class="absolute bottom-[-8%] left-[-10%] w-[95%] h-[46%] rounded-tr-[110px] bg-gradient-to-tr from-[#0a0b0e] via-[#15181e] to-[#232830]/60 blur-[3px] rotate-[-6deg] border-t border-white/[0.04]"></div>
+                <div class="absolute bottom-[12%] right-[12%] w-[44%] h-[22%] rounded-full bg-[#1a1d24]/70 blur-[10px]"></div>
+
+                <!-- 胶片噪点与暗角 -->
+                <div class="noise-overlay absolute inset-0 opacity-20"></div>
+                <div class="absolute inset-0 shadow-[inset_0_0_120px_rgba(0,0,0,0.95)]"></div>
+
+                <!-- 右下角极小暗红时间戳 -->
+                <div class="absolute bottom-8 right-6 font-mono text-[12px] tracking-[0.18em] text-[#b91c1c]/85">03:17</div>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             6. 第一幕后插播：全屏暗色官方治安安全通告页面
+             ================================================================= -->
+        <section id="view-news" class="absolute inset-0 z-[45] bg-[#0c0d10] flex flex-col translate-x-full opacity-0 pointer-events-none transition-all duration-300 ease-out">
+            <!-- 顶部导航栏：< 返回 | 本地民生通告 | ••• -->
+            <div class="pt-11 pb-3 px-4 bg-[#141519] border-b border-white/[0.07] flex items-center justify-between shrink-0">
+                <div class="flex items-center gap-1 text-[#9ca3af] text-[14px]">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
+                    </svg>
+                    <span>返回</span>
+                </div>
+                <span class="text-[14.5px] font-medium text-[#f2f3f5]">本地民生通告</span>
+                <span class="mr-10 text-[#9ca3af] tracking-widest text-[13px]">•••</span>
+            </div>
+
+            <!-- 通告正文区（紧凑清晰，占屏约一半至三分之二） -->
+            <div class="flex-1 overflow-y-auto no-scrollbar px-5 pt-5 pb-8">
+                <div class="bg-[#131418] border border-white/[0.06] rounded-2xl p-4 shadow-lg">
+                    <h1 class="text-[16px] font-semibold leading-[1.48] text-[#f2f3f5] tracking-tight">
+                        【治安安全提醒】近期辖区夜间出现多起异常踩点及疑似入室情况，请居民务必做好门窗反锁
+                    </h1>
+                    <div class="flex items-center gap-2 mt-2.5 pb-3 border-b border-white/[0.06] text-[11px] text-[#8e8e93]">
+                        <span>南城街道综合治理办公室</span>
+                        <span>·</span>
+                        <span>刚刚发布</span>
+                        <span>·</span>
+                        <span>阅读 1.2万+</span>
+                    </div>
+                    <div class="mt-3 space-y-2.5 text-[12.5px] leading-[1.7] text-[#d1d1d6] text-justify">
+                        <p>各位辖区居民：近期，本街道派出所及社区网格员陆续接到多位居民反映，称深夜时段楼道内频繁出现不明身份人员徘徊、轻敲房门试探或长时间滞留等异常情况，个别老旧小区亦发现门锁被撬动痕迹及疑似入室盗窃未遂事件。经初步摸排，涉事人员多选择凌晨一点至四点居民熟睡期间活动，专门针对未反锁防盗门、阳台窗户未关闭或独居户主进行窥探。</p>
+                        <p>为切实保障广大居民的人身与财产安全，街道办特此发布紧急安全提示：一、夜间休息或短暂外出时，请务必将入户防盗门反锁，并检查卧室、阳台及卫生间门窗锁具是否完好，如发现门锁松动或损坏应及时更换；二、深夜若听见门外有异常响动、敲门声或收到不明来源的骚扰信息，切勿轻易开门查看，请保持冷静并通过猫眼或监控确认，必要时第一时间拨打110报警求助；三、请勿随意向陌生人透露独居信息及家庭作息规律，妥善保管个人隐私。</p>
+                        <p>目前社区巡逻队已加强夜间重点路段与老旧楼栋的巡查力度。如发现可疑人员或异常线索，请及时联系社区警务室。</p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             7. 顶部系统通知横幅（聊天新消息 & 治安安全提示通告）
+             ================================================================= -->
+        <div id="top-banner" class="absolute top-3.5 left-3 right-16 z-50 rounded-2xl bg-[#242428]/95 backdrop-blur-xl border border-white/[0.1] px-3.5 py-2.5 shadow-[0_14px_36px_rgba(0,0,0,0.7)] flex items-center gap-3 -translate-y-[150%] transition-transform duration-300 ease-out">
+            <div class="w-8 h-8 rounded-xl bg-[#34c759]/20 border border-[#34c759]/30 flex items-center justify-center text-[#30d158] shrink-0">
+                <svg class="w-4 h-4 fill-current" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11.5px] font-semibold text-white/90">新消息</span>
+                    <span class="text-[10px] text-[#8e8e93]">现在</span>
+                </div>
+                <p id="banner-text" class="text-[13px] text-[#e5e5ea] truncate mt-0.5"></p>
+            </div>
+        </div>
+
+        <div id="news-banner" class="absolute top-3.5 left-3 right-16 z-[52] rounded-2xl bg-[#222227]/95 backdrop-blur-xl border border-red-500/25 px-3.5 py-2.5 shadow-[0_14px_36px_rgba(0,0,0,0.75)] flex items-center gap-3 -translate-y-[150%] transition-transform duration-300 ease-out">
+            <div class="w-8 h-8 rounded-xl bg-[#dc2626] flex items-center justify-center text-white text-[10.5px] font-bold tracking-tight shrink-0 shadow-sm">
+                通告
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-[11.5px] font-semibold text-[#fca5a5]">本地快讯 · 治安安全提示</span>
+                    <span class="text-[10px] text-[#8e8e93]">现在</span>
+                </div>
+                <p class="text-[12px] text-[#e5e5ea] truncate mt-0.5">【治安安全提醒】近期辖区夜间出现多起异常踩点及疑似入室情况，请居民务必反锁门窗...</p>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             8. 第五幕全屏：纯黑屏（2秒） + 冷感拟真暗色短信界面自我介绍卡片（停留8秒）
+             ================================================================= -->
+        <div id="black-overlay" style="z-index: 9998;" class="absolute inset-0 bg-black flex flex-col opacity-0 pointer-events-none transition-opacity duration-500">
+            <div id="sms-profile-view" class="flex-1 flex flex-col bg-[#0c0c0e] opacity-0 transition-opacity duration-500 pointer-events-none">
+                <!-- 仿 iOS 暗色短信顶部栏 -->
+                <div class="pt-10 pb-3.5 px-4 bg-[#141417]/95 border-b border-white/[0.08] flex flex-col items-center relative shrink-0">
+                    <div class="w-10 h-10 rounded-full bg-[#26262a] border border-white/[0.08] flex items-center justify-center text-[#9ca3af] text-[15px] font-semibold mb-1.5">
+                        鸡
+                    </div>
+                    <div class="text-[15px] font-semibold text-[#f2f2f7] tracking-wide">一只鸡</div>
+                    <div class="text-[11px] text-[#8e8e93] mt-0.5">未知号码 · 短信</div>
+                </div>
+
+                <!-- 短信气泡正文区 -->
+                <div class="flex-1 overflow-y-auto no-scrollbar px-4 py-5 flex flex-col gap-3 justify-center">
+                    <div class="text-center text-[10.5px] text-[#636366] font-mono">今天 · 刚刚</div>
+
+                    <!-- Bubble 1 -->
+                    <div class="max-w-[82%] bg-[#1f1f23] border border-white/[0.06] text-[#e5e5ea] rounded-[20px] rounded-bl-[5px] px-4 py-2.5 text-[14px] leading-relaxed shadow-md">
+                        你好，这里是一只鸡。
+                    </div>
+
+                    <!-- Bubble 2 -->
+                    <div class="max-w-[90%] bg-[#1f1f23] border border-white/[0.06] text-[#e5e5ea] rounded-[20px] rounded-bl-[5px] px-4 py-3 text-[13.5px] leading-[1.68] shadow-md">
+                        最近在做很多新人美化，还在慢慢打磨中。如果你在使用时发现了什么 bug，或者有任何建议，都非常欢迎随时来捉虫；也很期待大家的返图！谢谢你点开我的主页。
+                    </div>
+
+                    <!-- Bubble 3：可点击的作品集卡片列表 -->
+                    <div class="max-w-[92%] bg-[#1f1f23] border border-white/[0.07] rounded-[20px] rounded-bl-[5px] p-3 shadow-md">
+                        <div class="text-[11px] font-mono uppercase tracking-[0.14em] text-[#8e8e93] px-1.5 pb-2 mb-1.5 border-b border-white/[0.06]">
+                            PORTFOLIO / 作品集
+                        </div>
+                        <div class="flex flex-col gap-1.5">
+                            <a href="https://discord.com/channels/1379304008157499423/1583551743302565938" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#141417] hover:bg-[#2a2a30] active:scale-[0.98] border border-white/[0.05] transition-all">
+                                <span class="text-[13.5px] font-medium text-[#f2f2f7] group-hover:text-white">【仿Minecraft】</span>
+                                <span class="text-[11px] text-[#8e8e93] group-hover:text-[#d1d1d6] flex items-center gap-1">
+                                    打开
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H9M17 7v8"/></svg>
+                                </span>
+                            </a>
+                            <a href="https://discord.com/channels/1379304008157499423/1582050460993458226" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#141417] hover:bg-[#2a2a30] active:scale-[0.98] border border-white/[0.05] transition-all">
+                                <span class="text-[13.5px] font-medium text-[#f2f2f7] group-hover:text-white">【极简主义】</span>
+                                <span class="text-[11px] text-[#8e8e93] group-hover:text-[#d1d1d6] flex items-center gap-1">
+                                    打开
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H9M17 7v8"/></svg>
+                                </span>
+                            </a>
+                            <a href="https://discord.com/channels/1379304008157499423/1580624783501033573" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#141417] hover:bg-[#2a2a30] active:scale-[0.98] border border-white/[0.05] transition-all">
+                                <span class="text-[13.5px] font-medium text-[#f2f2f7] group-hover:text-white">【仿网易云·愛蓮說】</span>
+                                <span class="text-[11px] text-[#8e8e93] group-hover:text-[#d1d1d6] flex items-center gap-1">
+                                    打开
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H9M17 7v8"/></svg>
+                                </span>
+                            </a>
+                            <a href="https://discord.com/channels/1379304008157499423/1581368654988312636" target="_blank" rel="noopener noreferrer" class="group flex items-center justify-between px-3 py-2.5 rounded-xl bg-[#141417] hover:bg-[#2a2a30] active:scale-[0.98] border border-white/[0.05] transition-all">
+                                <span class="text-[13.5px] font-medium text-[#f2f2f7] group-hover:text-white">【仿LOFTER】</span>
+                                <span class="text-[11px] text-[#8e8e93] group-hover:text-[#d1d1d6] flex items-center gap-1">
+                                    打开
+                                    <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M7 17L17 7M17 7H9M17 7v8"/></svg>
+                                </span>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 底部极细 8 秒倒计时细线 -->
+                <div class="px-6 pb-6 pt-2 shrink-0">
+                    <div class="w-full h-[2px] bg-white/[0.08] rounded-full overflow-hidden">
+                        <div id="sms-countdown-bar" class="w-full h-full bg-[#991b1b]/85"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 唯一控件：右上角极简声音开关按钮 -->
+    <button id="sound-toggle" type="button" title="关闭声音" aria-label="关闭声音" style="top: 14px; right: 14px; z-index: 10001;" class="fixed w-10 h-10 rounded-full bg-[#1c1c1e]/85 backdrop-blur-md border border-white/[0.12] text-[#e5e5ea] hover:text-white flex items-center justify-center shadow-lg transition-all duration-150 active:scale-95">
+        <svg id="icon-sound-on" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M18.36 5.64a9 9 0 010 12.73"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-[18px] h-[18px] hidden text-[#8e8e93]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M22 9l-6 6M16 9l6 6"/>
+        </svg>
+    </button>
+
+    <script>
+        /* ==========================================================================
+           1. Web Audio API 音效 + 外链 BGM 同步、渐入渐出与自动解锁引擎
+           ========================================================================== */
+        const bgmEl = document.getElementById('bgm');
+        bgmEl.volume = 0;
+
+        let soundEnabled = true;
+        let loopStartTimestamp = 0;
+        let currentBgmTargetVol = 0.55;
+        let bgmFadeRaf = null;
+
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+            }
+            ensureContext() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (AudioCtx) this.ctx = new AudioCtx();
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+            canPlay() {
+                return soundEnabled && this.ctx && this.ctx.state === 'running';
+            }
+            cancelBgmFade() {
+                if (bgmFadeRaf !== null) {
+                    cancelAnimationFrame(bgmFadeRaf);
+                    bgmFadeRaf = null;
+                }
+            }
+            // 使用 requestAnimationFrame 平滑渐变 BGM 音量
+            fadeBgmTo(targetVol, durationMs = 1000) {
+                const clampedTarget = Math.max(0, Math.min(1, targetVol));
+                currentBgmTargetVol = clampedTarget;
+                this.cancelBgmFade();
+
+                if (!soundEnabled) {
+                    bgmEl.volume = 0;
+                    return;
+                }
+
+                const startVol = bgmEl.volume;
+                if (durationMs <= 16 || Math.abs(startVol - clampedTarget) < 0.002) {
+                    bgmEl.volume = clampedTarget;
+                    return;
+                }
+
+                const startTime = performance.now();
+                const step = (now) => {
+                    if (!soundEnabled) {
+                        bgmEl.volume = 0;
+                        bgmFadeRaf = null;
+                        return;
+                    }
+                    const t = Math.min(1, (now - startTime) / durationMs);
+                    const eased = -(Math.cos(Math.PI * t) - 1) / 2;
+                    bgmEl.volume = Math.max(0, Math.min(1, startVol + (clampedTarget - startVol) * eased));
+                    if (t < 1) {
+                        bgmFadeRaf = requestAnimationFrame(step);
+                    } else {
+                        bgmFadeRaf = null;
+                    }
+                };
+                bgmFadeRaf = requestAnimationFrame(step);
+            }
+            // 启动新一轮 BGM（从 0 柔和渐入至 0.55）
+            startBgmFromZero() {
+                loopStartTimestamp = performance.now();
+                this.cancelBgmFade();
+                bgmEl.currentTime = 0;
+                bgmEl.volume = 0;
+                currentBgmTargetVol = 0.55;
+                if (soundEnabled) {
+                    const p = bgmEl.play();
+                    if (p && p.catch) p.catch(() => {});
+                    this.fadeBgmTo(0.55, 2000);
+                }
+            }
+            stopAndResetBgm() {
+                this.cancelBgmFade();
+                bgmEl.pause();
+                bgmEl.currentTime = 0;
+                bgmEl.volume = 0;
+            }
+            // 首次轻触静默解锁 AudioContext 并按已播时长无缝对齐 BGM
+            unlockSilently() {
+                if (!soundEnabled) return;
+                this.ensureContext();
+                if (bgmEl.paused) {
+                    const elapsedSec = Math.max(0, (performance.now() - loopStartTimestamp) / 1000);
+                    if (!isNaN(bgmEl.duration) && bgmEl.duration > 0) {
+                        bgmEl.currentTime = elapsedSec % bgmEl.duration;
+                    } else {
+                        bgmEl.currentTime = elapsedSec;
+                    }
+                    bgmEl.volume = 0;
+                    const p = bgmEl.play();
+                    if (p && p.catch) p.catch(() => {});
+                    this.fadeBgmTo(currentBgmTargetVol, 600);
+                }
+            }
+            // 1) 清脆闷响 iOS 键盘按键声
+            playKey() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.018);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400 + Math.random() * 200, now);
+                filter.Q.value = 1.6;
+
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.24, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+                noise.connect(filter).connect(gain).connect(this.ctx.destination);
+                noise.start(now);
+
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(210 + Math.random() * 20, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.022);
+                oscGain.gain.setValueAtTime(0.12, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+                osc.connect(oscGain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.025);
+            }
+            // 2) 消息发送轻快上扬声
+            playSend() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(360, now);
+                osc.frequency.exponentialRampToValueAtTime(960, now + 0.11);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.15, now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+            // 3) 冷感消息接收提示音
+            playReceive() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [587.33, 880].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.065);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+                    gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.065 + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.22);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now + idx * 0.065);
+                    osc.stop(now + idx * 0.065 + 0.24);
+                });
+            }
+            // 4) 顶部横幅 / 新闻通告提示音
+            playBanner() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [783.99, 1046.5].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.055);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+                    gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.055 + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.18);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now + idx * 0.055);
+                    osc.stop(now + idx * 0.055 + 0.2);
+                });
+            }
+            // 5) 拨号按键 DTMF 双音
+            playDTMF(digit) {
+                if (!this.canPlay()) return;
+                const map = { '1': [697, 1209], '0': [941, 1336] };
+                const pair = map[digit] || [697, 1209];
+                const now = this.ctx.currentTime;
+                pair.forEach(freq => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.09, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                });
+            }
+            // 6) 冰冷电话挂断“嘟——”声
+            playDisconnect() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [0, 0.24].forEach(offset => {
+                    const t = now + offset;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(480, t);
+                    osc.frequency.exponentialRampToValueAtTime(330, t + 0.17);
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(0.12, t + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.19);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.21);
+                });
+            }
+            // 7) 低沉环境微震音
+            playRumble() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(86, now);
+                osc.frequency.exponentialRampToValueAtTime(32, now + 0.42);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(160, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.36, now + 0.03);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+                osc.connect(filter).connect(gain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.5);
+            }
+        }
+
+        const sfx = new SoundEngine();
+
+        /* ==========================================================================
+           2. DOM 引用与全局状态
+           ========================================================================== */
+        const stage = document.getElementById('stage');
+        const staticNoise = document.getElementById('static-noise');
+        const viewNotes = document.getElementById('view-notes');
+        const notesTextEl = document.getElementById('notes-text');
+        const viewDialer = document.getElementById('view-dialer');
+        const dialDisplay = document.getElementById('dial-display');
+        const dialSub = document.getElementById('dial-sub');
+        const btnCallGreen = document.getElementById('btn-call-green');
+        const viewChat = document.getElementById('view-chat');
+        const chatViewport = document.getElementById('chat-viewport');
+        const messagesList = document.getElementById('messages-list');
+        const typedTextEl = document.getElementById('typed-text');
+        const inputPlaceholder = document.getElementById('input-placeholder');
+        const iosKeyboard = document.getElementById('ios-keyboard');
+        const pinyinBar = document.getElementById('pinyin-bar');
+        const candidateBar = document.getElementById('candidate-bar');
+        const viewCalling = document.getElementById('view-calling');
+        const signalWarning = document.getElementById('signal-warning');
+        const callingStatus = document.getElementById('calling-status');
+        const photoModal = document.getElementById('photo-modal');
+        const viewNews = document.getElementById('view-news');
+        const topBanner = document.getElementById('top-banner');
+        const newsBanner = document.getElementById('news-banner');
+        const bannerText = document.getElementById('banner-text');
+        const blackOverlay = document.getElementById('black-overlay');
+        const smsProfileView = document.getElementById('sms-profile-view');
+        const smsCountdownBar = document.getElementById('sms-countdown-bar');
+        const soundToggle = document.getElementById('sound-toggle');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+
+        let runToken = 0;
+
+        /* ==========================================================================
+           3. 构建 iOS 夜间模式全键盘（含紧凑黑色弹出预览气泡）
+           ========================================================================== */
+        function buildIOSKeyboard() {
+            const r1 = "qwertyuiop".split("");
+            const r2 = "asdfghjkl".split("");
+            const r3 = "zxcvbnm".split("");
+            const r1El = document.getElementById('kb-r1');
+            const r2El = document.getElementById('kb-r2');
+            const r3El = document.getElementById('kb-r3');
+
+            const makeLetter = (ch, edgeClass = '') => {
+                const d = document.createElement('div');
+                d.dataset.key = ch.toUpperCase();
+                d.className = `ios-key ${edgeClass} h-[40px] flex-1 text-[20px] font-normal flex items-center justify-center pb-0.5`;
+                d.innerHTML = `<span>${ch}</span><div class="key-popup">${ch}</div>`;
+                return d;
+            };
+
+            r1.forEach((c, idx) => r1El.appendChild(makeLetter(c, idx === 0 ? 'edge-left' : idx === r1.length - 1 ? 'edge-right' : '')));
+            r2.forEach((c, idx) => r2El.appendChild(makeLetter(c, idx === 0 ? 'edge-left' : idx === r2.length - 1 ? 'edge-right' : '')));
+
+            const shift = document.createElement('div');
+            shift.dataset.key = 'SHIFT';
+            shift.className = 'ios-key-func h-[40px] w-[12.5%] flex items-center justify-center';
+            shift.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5l7 7.5h-4v7H9v-7H5l7-7.5z"/></svg>`;
+            r3El.appendChild(shift);
+
+            r3.forEach(c => r3El.appendChild(makeLetter(c)));
+
+            const bs = document.createElement('div');
+            bs.dataset.key = 'BACKSPACE';
+            bs.className = 'ios-key-func h-[40px] w-[12.5%] flex items-center justify-center';
+            bs.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 6.5H9.2L3.5 12l5.7 5.5H21a1 1 0 001-1v-9a1 1 0 00-1-1zm-9.2 3.3l4.4 4.4m0-4.4l-4.4 4.4"/></svg>`;
+            r3El.appendChild(bs);
+        }
+
+        /* ==========================================================================
+           4. 动画与交互辅助函数（逐字母拼音预览 + 实时自然中文关联候选词）
+           ========================================================================== */
+        async function sleep(ms, token) {
+            await new Promise(resolve => setTimeout(resolve, ms));
+            if (runToken !== token) throw new Error('CANCELLED');
+        }
+
+        function triggerSubtlePress(el) {
+            if (!el) return;
+            el.classList.add('subtle-press');
+            setTimeout(() => el.classList.remove('subtle-press'), 130);
+        }
+
+        function pressKey(keyName) {
+            const k = keyName === ' ' ? 'SPACE' : keyName.toUpperCase();
+            const el = document.querySelector(`[data-key="${k}"]`);
+            if (el) {
+                el.classList.remove('pressed');
+                void el.offsetWidth;
+                el.classList.add('pressed');
+                setTimeout(() => el.classList.remove('pressed'), 120);
+            }
+            sfx.playKey();
+        }
+
+        const LIVE_PINYIN_DICT = {
+            'b': ['不', '把', '被', '别'],
+            'ba': ['把', '吧', '爸', '八'],
+            'bao': ['报', '报警', '保护', '抱歉'],
+            'bi': ['比', '必', '闭', '笔'],
+            'bie': ['别', '别人', '别怕', '别慌'],
+            'bu': ['不', '步', '部', '补'],
+            'c': ['才', '从', '出', '成'],
+            'ch': ['出', '吃', '车', '长'],
+            'che': ['车', '撤', '彻', '扯'],
+            'chen': ['沉', '趁', '陈', '晨'],
+            'cheng': ['成', '城', '撑', '程'],
+            'chu': ['出', '处', '初', '除'],
+            'd': ['的', '到', '都', '对'],
+            'de': ['的', '得', '地', '德'],
+            'deng': ['灯', '等', '登', '凳'],
+            'h': ['好', '和', '很', '还'],
+            'ha': ['哈', '海', '还', '好'],
+            'hai': ['还', '海', '害', '嗨'],
+            'hu': ['和', '户', '护', '呼'],
+            'huo': ['或', '或者', '活', '火'],
+            'j': ['就', '家', '进', '见'],
+            'ji': ['己', '几', '记', '及'],
+            'jia': ['家', '加', '假', '架'],
+            'k': ['看', '可', '快', '开'],
+            'ka': ['卡', '开', '看', '靠'],
+            'kai': ['开', '开始', '开心', '开门'],
+            'ke': ['可', '可以', '可能', '可是'],
+            'ken': ['肯', '可能', '肯定', '恳'],
+            'l': ['了', '来', '里', '老'],
+            'le': ['了', '乐', '勒', '累'],
+            'li': ['里', '离', '力', '理'],
+            'm': ['吗', '没', '门', '慢'],
+            'ma': ['吗', '妈', '马', '嘛'],
+            'man': ['慢', '满', '漫', '瞒'],
+            'me': ['么', '没', '门', '美'],
+            'meng': ['梦', '猛', '萌', '蒙'],
+            'n': ['你', '那', '能', '年'],
+            'ni': ['你', '你们', '你好', '你是'],
+            'q': ['去', '请', '起', '前'],
+            'qi': ['起', '其', '奇', '气'],
+            'r': ['人', '让', '如', '日'],
+            're': ['热', '人', '认', '惹'],
+            'ren': ['人', '认', '忍', '任'],
+            'ru': ['如', '入', '软', '乳'],
+            'ruan': ['软', '软件', '软绵', '软糖'],
+            's': ['是', '说', '什', '谁'],
+            'sh': ['是', '什', '说', '谁'],
+            'she': ['什', '谁', '社', '设'],
+            'shei': ['谁', '谁啊', '谁在', '谁的'],
+            'shen': ['什', '什么', '深', '身'],
+            'shi': ['是', '什么', '时间', '事'],
+            't': ['他', '她', '太', '退'],
+            'tu': ['图', '土', '突', '退'],
+            'tui': ['退', '推', '腿', '褪'],
+            'w': ['我', '为', '问', '往'],
+            'wa': ['哇', '瓦', '外', '往'],
+            'wang': ['往', '网', '忘', '望'],
+            'we': ['为', '喂', '位', '卫'],
+            'wei': ['喂', '卫', '为', '位'],
+            'wo': ['我', '我们', '我的', '我在'],
+            'wu': ['无', '误', '物', '屋'],
+            'x': ['想', '小', '下', '吓'],
+            'xi': ['西', '细', '洗', '吓'],
+            'xia': ['吓', '下', '夏', '瞎'],
+            'xian': ['现', '先', '线', '显'],
+            'xiao': ['小', '笑', '消', '晓'],
+            'y': ['一', '有', '也', '要'],
+            'ye': ['也', '夜', '页', '爷'],
+            'yo': ['有', '又', '用', '游'],
+            'you': ['有', '游', '又', '友'],
+            'z': ['在', '自', '这', '装'],
+            'za': ['在', '咱', '砸', '杂'],
+            'zai': ['在', '再', '载', '灾'],
+            'zh': ['这', '中', '装', '住'],
+            'zhe': ['这', '着', '者', '折'],
+            'zhu': ['住', '主', '注', '助'],
+            'zhuang': ['装', '撞', '状', '壮'],
+            'zi': ['自', '自己', '字', '子']
+        };
+
+        function buildProgressivePinyin(syllables, charCount) {
+            let out = '';
+            let remain = charCount;
+            for (let i = 0; i < syllables.length && remain > 0; i++) {
+                if (i > 0) out += "'";
+                const syl = syllables[i];
+                const take = Math.min(syl.length, remain);
+                out += syl.slice(0, take);
+                remain -= take;
+            }
+            return out;
+        }
+
+        function renderCandidates(list = []) {
+            candidateBar.innerHTML = '';
+            if (!list.length) {
+                candidateBar.innerHTML = `<span class="text-[12px] text-[#636366] pl-0.5">简体拼音</span>`;
+                return [];
+            }
+            const els = [];
+            list.forEach((word, idx) => {
+                const span = document.createElement('span');
+                span.className = `px-2.5 py-0.5 rounded-md text-[15px] whitespace-nowrap transition-colors ${
+                    idx === 0 ? 'text-white font-medium' : 'text-[#d1d1d6]'
+                }`;
+                span.textContent = word;
+                candidateBar.appendChild(span);
+                els.push(span);
+            });
+            return els;
+        }
+
+        async function typeSegment({ syllables, cands = [], commit, keyDelay = 60, pauseBeforePick = 180, useTouchPick = false }, token) {
+            const fullPy = syllables.join('');
+            const keys = fullPy.split('');
+            let candEls = [];
+
+            for (let i = 0; i < keys.length; i++) {
+                pressKey(keys[i]);
+                const rawPrefix = fullPy.slice(0, i + 1);
+                pinyinBar.textContent = buildProgressivePinyin(syllables, i + 1);
+
+                let stepList;
+                if (i === keys.length - 1) {
+                    stepList = cands;
+                } else if (LIVE_PINYIN_DICT[rawPrefix]) {
+                    stepList = LIVE_PINYIN_DICT[rawPrefix];
+                } else {
+                    let matched = null;
+                    for (let len = rawPrefix.length - 1; len >= 1; len--) {
+                        if (LIVE_PINYIN_DICT[rawPrefix.slice(0, len)]) {
+                            matched = LIVE_PINYIN_DICT[rawPrefix.slice(0, len)];
+                            break;
+                        }
+                    }
+                    const cleanCommit = commit.replace(/[，。？！…]/g, '');
+                    const partialTarget = cleanCommit.slice(0, Math.max(1, Math.ceil(((i + 1) / keys.length) * cleanCommit.length)));
+                    stepList = matched
+                        ? [partialTarget, ...matched.filter(w => w !== partialTarget)].slice(0, 4)
+                        : [partialTarget, ...cands.filter(w => w !== partialTarget)].slice(0, 4);
+                }
+                candEls = renderCandidates(stepList);
+                await sleep(keyDelay + Math.random() * 22, token);
+            }
+
+            await sleep(pauseBeforePick, token);
+            if (useTouchPick && candEls[0]) {
+                triggerSubtlePress(candEls[0]);
+                sfx.playKey();
+                await sleep(110, token);
+            } else {
+                pressKey('SPACE');
+            }
+
+            pinyinBar.textContent = '';
+            renderCandidates([]);
+            typedTextEl.textContent += commit;
+            syncPlaceholder();
+            await sleep(70, token);
+        }
+
+        function pressDialDigit(digit) {
+            const btn = document.querySelector(`[data-dial="${digit}"]`);
+            if (btn) {
+                btn.classList.remove('pressed');
+                void btn.offsetWidth;
+                btn.classList.add('pressed');
+                setTimeout(() => btn.classList.remove('pressed'), 130);
+            }
+            dialDisplay.textContent += digit;
+            sfx.playDTMF(digit);
+            if (dialDisplay.textContent === '110') {
+                dialSub.style.opacity = '1';
+            }
+        }
+
+        function syncPlaceholder() {
+            inputPlaceholder.style.display = typedTextEl.textContent.length > 0 ? 'none' : 'inline';
+        }
+
+        function scrollChatBottom() {
+            requestAnimationFrame(() => {
+                chatViewport.scrollTo({ top: chatViewport.scrollHeight, behavior: 'smooth' });
+            });
+        }
+
+        function addTextBubble(text, isSelf, token, silent = false) {
+            if (token !== runToken) return;
+            const row = document.createElement('div');
+            row.className = `flex w-full ${isSelf ? 'justify-end' : 'justify-start'}`;
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[82%] px-3.5 py-2.5 text-[14.5px] leading-relaxed break-words shadow-sm ${
+                isSelf
+                    ? 'bg-[#1f4264] text-white rounded-[18px] rounded-br-[5px] anim-bubble-right'
+                    : 'bg-[#1c1d21] text-[#e8e8ed] rounded-[18px] rounded-bl-[5px] anim-bubble-left'
+            }`;
+            bubble.textContent = text;
+            row.appendChild(bubble);
+            messagesList.appendChild(row);
+            scrollChatBottom();
+
+            if (!silent) {
+                if (isSelf) sfx.playSend();
+                else sfx.playReceive();
+            }
+        }
+
+        // 第一幕：暗光卧室偷拍缩略图（含角落黑影）
+        function addDarkPhotoThumb(token) {
+            if (token !== runToken) return null;
+            const row = document.createElement('div');
+            row.className = 'flex w-full justify-start';
+            const card = document.createElement('div');
+            card.className = 'w-[162px] h-[206px] rounded-2xl rounded-bl-[5px] overflow-hidden border border-white/[0.09] bg-[#07080a] relative anim-bubble-left shadow-lg';
+            card.innerHTML = `
+                <div class="absolute inset-0 bg-[radial-gradient(ellipse_at_60%_35%,rgba(65,75,92,0.28),rgba(5,5,7,0.96)_76%)]"></div>
+                <div class="absolute top-[22%] left-[5%] w-[24px] h-[30px] rounded-full bg-[#010102] blur-[2px]"></div>
+                <div class="absolute top-[36%] left-[-4%] w-[52px] h-[82px] rounded-[45%_55%_20%_10%] bg-[#010102]/95 blur-[3px] rotate-[5deg]"></div>
+                <div class="absolute bottom-[-10%] left-[-10%] w-[95%] h-[45%] rounded-tr-[60px] bg-[#181b22]/85 blur-[4px] rotate-[-6deg]"></div>
+                <div class="noise-overlay absolute inset-0 opacity-20"></div>
+                <div class="absolute bottom-2 right-2.5 font-mono text-[9.5px] text-[#b91c1c]/85">照片 · 03:17</div>
+            `;
+            row.appendChild(card);
+            messagesList.appendChild(row);
+            scrollChatBottom();
+            sfx.playReceive();
+            return card;
+        }
+
+        async function sendTypedMessage(token) {
+            await sleep(140, token);
+            pressKey('CONFIRM');
+            await sleep(85, token);
+            const text = typedTextEl.textContent;
+            typedTextEl.textContent = '';
+            syncPlaceholder();
+            addTextBubble(text, true, token);
+        }
+
+        async function showTopBanner(text, token, holdMs = 1150) {
+            bannerText.textContent = text;
+            topBanner.classList.remove('-translate-y-[150%]');
+            topBanner.classList.add('translate-y-0');
+            sfx.playBanner();
+            await sleep(holdMs, token);
+        }
+
+        function hideTopBanner() {
+            topBanner.classList.add('-translate-y-[150%]');
+            topBanner.classList.remove('translate-y-0');
+        }
+
+        /* ==========================================================================
+           5. 完整多幕微恐循环演出引擎：《未读草稿》（约 2 分钟）
+           ========================================================================== */
+        function resetAllState() {
+            messagesList.innerHTML = '';
+            typedTextEl.textContent = '';
+            pinyinBar.textContent = '';
+            renderCandidates([]);
+            syncPlaceholder();
+
+            iosKeyboard.classList.remove('overflow-hidden');
+            iosKeyboard.classList.add('overflow-visible');
+            iosKeyboard.style.height = '294px';
+            iosKeyboard.style.opacity = '1';
+
+            viewChat.classList.remove('translate-x-full');
+            viewNotes.classList.add('opacity-0', 'pointer-events-none');
+            notesTextEl.textContent = '';
+
+            viewDialer.classList.add('opacity-0', 'pointer-events-none');
+            dialDisplay.textContent = '';
+            dialSub.style.opacity = '0';
+
+            viewCalling.classList.add('opacity-0', 'pointer-events-none');
+            viewCalling.classList.remove('opacity-100');
+            signalWarning.classList.add('opacity-0', '-translate-y-4');
+            signalWarning.classList.remove('opacity-100', 'translate-y-0');
+            callingStatus.textContent = '正在呼叫...';
+
+            photoModal.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+            photoModal.classList.remove('opacity-100', 'scale-100');
+
+            viewNews.classList.add('translate-x-full', 'opacity-0', 'pointer-events-none');
+            viewNews.classList.remove('translate-x-0', 'opacity-100');
+            newsBanner.classList.add('-translate-y-[150%]');
+            newsBanner.classList.remove('translate-y-0');
+
+            hideTopBanner();
+            stage.classList.remove('stage-tremble');
+            staticNoise.classList.remove('flicker-active');
+
+            smsProfileView.classList.add('opacity-0', 'pointer-events-none');
+            smsProfileView.classList.remove('opacity-100', 'pointer-events-auto');
+            smsCountdownBar.classList.remove('countdown-running');
+        }
+
+        async function playStoryLoop() {
+            const token = ++runToken;
+
+            while (token === runToken) {
+                resetAllState();
+                blackOverlay.classList.add('opacity-0', 'pointer-events-none');
+                blackOverlay.classList.remove('opacity-100', 'pointer-events-auto');
+
+                // BGM 与剧本严格同步从 0 秒起播并渐入至 0.55
+                sfx.startBgmFromZero();
+
+                try {
+                    /* ============================================================
+                       第一幕：奇怪的卧室偷拍图（含角落黑影）
+                       ============================================================ */
+                    await sleep(900, token);
+                    addTextBubble("你睡了吗？我总觉得最近家里不太对劲。", false, token);
+                    await sleep(2100, token);
+                    addTextBubble("刚才我手机相册里，多了一张我自己睡着的照片。", false, token);
+                    await sleep(1300, token);
+
+                    await typeSegment({ syllables: ["bie"], cands: ["别", "别人", "别怕", "别慌"], commit: "别", keyDelay: 58 }, token);
+                    await typeSegment({ syllables: ["zi", "ji"], cands: ["自己", "自顾", "字迹", "子集"], commit: "自己", keyDelay: 58 }, token);
+                    await typeSegment({ syllables: ["xia"], cands: ["吓", "吓人", "吓到", "下"], commit: "吓", keyDelay: 58 }, token);
+                    await typeSegment({ syllables: ["zi", "ji"], cands: ["自己", "自顾", "字迹", "子集"], commit: "自己，", keyDelay: 58 }, token);
+                    await typeSegment({ syllables: ["ke", "neng", "shi"], cands: ["可能是", "可能", "可是", "可以"], commit: "可能是", keyDelay: 56, useTouchPick: true }, token);
+                    await typeSegment({ syllables: ["ni", "meng", "you"], cands: ["你梦游", "梦游", "你们", "你梦"], commit: "你梦游", keyDelay: 56 }, token);
+                    await typeSegment({ syllables: ["huo", "zhe"], cands: ["或者", "活着", "获知", "或许"], commit: "或者", keyDelay: 56 }, token);
+                    await typeSegment({ syllables: ["bu", "xiao", "xin"], cands: ["不小心", "不小", "不相信", "不需要"], commit: "不小心", keyDelay: 56 }, token);
+                    await typeSegment({ syllables: ["wu", "chu", "le", "ba"], cands: ["误触了吧", "误触", "误处", "无处"], commit: "误触了吧？", keyDelay: 56 }, token);
+                    await sendTypedMessage(token);
+
+                    await sleep(1800, token);
+                    addTextBubble("可是拍这张照片的时候，手机明明在客厅充电啊。", false, token);
+                    await sleep(2500, token);
+
+                    // 发送偷拍图缩略图 -> 点开全屏（BGM 压低至 0.40）停留 3.2 秒 -> 收起
+                    const photoThumb = addDarkPhotoThumb(token);
+                    await sleep(1000, token);
+                    triggerSubtlePress(photoThumb);
+                    await sleep(160, token);
+                    sfx.fadeBgmTo(0.40, 700);
+                    photoModal.classList.remove('opacity-0', 'pointer-events-none', 'scale-95');
+                    photoModal.classList.add('opacity-100', 'scale-100');
+
+                    await sleep(3200, token);
+                    sfx.fadeBgmTo(0.55, 700);
+                    photoModal.classList.add('opacity-0', 'pointer-events-none', 'scale-95');
+                    photoModal.classList.remove('opacity-100', 'scale-100');
+                    await sleep(650, token);
+
+                    /* ============================================================
+                       第一幕半（NEW）：打字打一半突然停下 -> 治安通告弹窗 -> 全屏通告停留 3 秒
+                       ============================================================ */
+                    await typeSegment({ syllables: ["ni", "jia", "li"], cands: ["你家里", "你家", "你们家", "你加"], commit: "你家里", keyDelay: 58, useTouchPick: true }, token);
+                    await typeSegment({ syllables: ["hai"], cands: ["还", "还有", "海", "害"], commit: "还", keyDelay: 60 }, token);
+
+                    // 敲出 "yo" 保持拼音与候选词激活状态，突然停下
+                    for (const [idx, ch] of ['y', 'o'].entries()) {
+                        pressKey(ch);
+                        const pre = 'yo'.slice(0, idx + 1);
+                        pinyinBar.textContent = pre;
+                        renderCandidates(LIVE_PINYIN_DICT[pre] || ['有', '游', '又', '友']);
+                        await sleep(68, token);
+                    }
+                    await sleep(350, token);
+
+                    // 顶部弹出本地治安安全提示横幅（BGM 升至 0.58）
+                    sfx.fadeBgmTo(0.58, 600);
+                    newsBanner.classList.remove('-translate-y-[150%]');
+                    newsBanner.classList.add('translate-y-0');
+                    sfx.playBanner();
+                    await sleep(1200, token);
+
+                    // 点进新闻横幅 -> 全屏展示官方治安安全通告 3.0 秒
+                    triggerSubtlePress(newsBanner);
+                    await sleep(160, token);
+                    newsBanner.classList.add('-translate-y-[150%]');
+                    newsBanner.classList.remove('translate-y-0');
+                    viewNews.classList.remove('translate-x-full', 'opacity-0', 'pointer-events-none');
+                    viewNews.classList.add('translate-x-0', 'opacity-100');
+
+                    await sleep(3000, token);
+
+                    // 滑回聊天界面，继续打完刚才被打断的话
+                    viewNews.classList.add('translate-x-full', 'opacity-0', 'pointer-events-none');
+                    viewNews.classList.remove('translate-x-0', 'opacity-100');
+                    await sleep(500, token);
+
+                    pressKey('u');
+                    pinyinBar.textContent = 'you';
+                    renderCandidates(['有', '又', '游', '友']);
+                    await sleep(180, token);
+                    pressKey('SPACE');
+                    pinyinBar.textContent = '';
+                    renderCandidates([]);
+                    typedTextEl.textContent += '有';
+                    syncPlaceholder();
+                    await sleep(75, token);
+
+                    await typeSegment({ syllables: ["bie", "ren", "ma"], cands: ["别人吗", "别人", "别怕", "别让"], commit: "别人吗？", keyDelay: 55 }, token);
+                    await typeSegment({ syllables: ["huo", "zhe"], cands: ["或者", "活着", "获知", "或许"], commit: "或者", keyDelay: 55 }, token);
+                    await typeSegment({ syllables: ["zhuang", "le"], cands: ["装了", "撞了", "状了", "装"], commit: "装了", keyDelay: 55 }, token);
+                    await typeSegment({ syllables: ["shen", "me"], cands: ["什么", "什么时候", "神么", "深么"], commit: "什么", keyDelay: 54 }, token);
+                    await typeSegment({ syllables: ["qi", "guai", "de"], cands: ["奇怪的", "奇怪", "奇怪了", "起怪"], commit: "奇怪的", keyDelay: 55 }, token);
+                    await typeSegment({ syllables: ["ruan", "jian"], cands: ["软件", "软绵", "软糖", "软弱"], commit: "软件？", keyDelay: 55 }, token);
+                    await sendTypedMessage(token);
+
+                    /* ============================================================
+                       第二幕：iOS 夜间模式备忘录远程打字
+                       ============================================================ */
+                    await sleep(1700, token);
+                    addTextBubble("没有，就我一个人住。", false, token);
+                    await sleep(1800, token);
+                    addTextBubble("而且……你先去看看你的手机备忘录，刚刚好像后台自动弹了一下。", false, token);
+                    await sleep(1500, token);
+
+                    // 切入备忘录（BGM 升至 0.68）
+                    sfx.fadeBgmTo(0.68, 1000);
+                    viewNotes.classList.remove('opacity-0', 'pointer-events-none');
+                    viewChat.classList.add('translate-x-full');
+                    await sleep(950, token);
+
+                    for (const ch of "别告诉她你醒着。") {
+                        notesTextEl.textContent += ch;
+                        sfx.playKey();
+                        await sleep(185, token);
+                    }
+                    await sleep(1800, token);
+                    notesTextEl.textContent += "\n";
+                    for (const ch of "她就在你床边。") {
+                        notesTextEl.textContent += ch;
+                        sfx.playKey();
+                        await sleep(205, token);
+                    }
+                    await sleep(1300, token);
+
+                    // 顶部系统横幅突然打断
+                    addTextBubble("你看到了吗？为什么你突然不说话了？", false, token, true);
+                    await showTopBanner("你看到了吗？为什么你突然不说话了？", token, 1750);
+
+                    /* ============================================================
+                       第三幕：求救、110 拨号与信号中断
+                       ============================================================ */
+                    triggerSubtlePress(topBanner);
+                    await sleep(160, token);
+                    hideTopBanner();
+                    viewChat.classList.remove('translate-x-full');
+                    viewNotes.classList.add('opacity-0', 'pointer-events-none');
+                    scrollChatBottom();
+                    await sleep(650, token);
+
+                    await typeSegment({ syllables: ["bie", "kai", "deng"], cands: ["别开灯", "别开", "别开门", "别开心"], commit: "别开灯，", keyDelay: 46 }, token);
+                    await typeSegment({ syllables: ["ye", "bie"], cands: ["也别", "夜别", "也不", "也有"], commit: "也别", keyDelay: 46 }, token);
+                    await typeSegment({ syllables: ["chu", "sheng"], cands: ["出声", "出生", "初升", "畜生"], commit: "出声，", keyDelay: 46 }, token);
+                    await typeSegment({ syllables: ["ni", "xian", "zai"], cands: ["你现在", "现在", "你先", "你想"], commit: "你现在", keyDelay: 46, useTouchPick: true }, token);
+                    await typeSegment({ syllables: ["man", "man"], cands: ["慢慢", "满满", "漫漫", "蛮蛮"], commit: "慢慢", keyDelay: 46 }, token);
+                    await typeSegment({ syllables: ["wang", "wei", "sheng", "jian"], cands: ["往卫生间", "卫生间", "往外", "网络"], commit: "往卫生间", keyDelay: 46 }, token);
+                    await typeSegment({ syllables: ["tui"], cands: ["退", "推", "腿", "退后"], commit: "退。", keyDelay: 48 }, token);
+                    await sendTypedMessage(token);
+
+                    await sleep(1500, token);
+                    addTextBubble("我腿软了，我不敢动……", false, token);
+                    await sleep(1600, token);
+                    addTextBubble("门外……好像有窸窸窣窣的脚步声。", false, token);
+                    await sleep(950, token);
+
+                    await typeSegment({ syllables: ["wo", "bang", "ni"], cands: ["我帮你", "我帮", "帮你", "我们"], commit: "我帮你", keyDelay: 48 }, token);
+                    await typeSegment({ syllables: ["bao", "jing"], cands: ["报警", "保护", "抱歉", "报"], commit: "报警，", keyDelay: 48 }, token);
+                    await typeSegment({ syllables: ["ni", "cheng", "zhu"], cands: ["你撑住", "撑住", "你撑", "你成"], commit: "你撑住。", keyDelay: 48, useTouchPick: true }, token);
+                    await sendTypedMessage(token);
+
+                    // 切入 iOS 夜间拨号盘
+                    await sleep(700, token);
+                    dialDisplay.textContent = '';
+                    dialSub.style.opacity = '0';
+                    viewDialer.classList.remove('opacity-0', 'pointer-events-none');
+                    viewChat.classList.add('translate-x-full');
+                    await sleep(500, token);
+
+                    pressDialDigit('1');
+                    await sleep(260, token);
+                    pressDialDigit('1');
+                    await sleep(260, token);
+                    pressDialDigit('0');
+                    await sleep(340, token);
+
+                    triggerSubtlePress(btnCallGreen);
+                    await sleep(170, token);
+                    viewCalling.classList.remove('opacity-0', 'pointer-events-none');
+                    viewCalling.classList.add('opacity-100');
+
+                    // 2.4 秒后顶栏暗红“无服务 / 信号中断” -> BGM 骤降至 0.15
+                    await sleep(2400, token);
+                    sfx.fadeBgmTo(0.15, 550);
+                    signalWarning.classList.remove('opacity-0', '-translate-y-4');
+                    signalWarning.classList.add('opacity-100', 'translate-y-0');
+                    callingStatus.textContent = '呼叫失败';
+                    sfx.playDisconnect();
+                    await sleep(1250, token);
+
+                    viewCalling.classList.add('opacity-0', 'pointer-events-none');
+                    viewCalling.classList.remove('opacity-100');
+
+                    // 顶部急促三连横幅
+                    sfx.fadeBgmTo(0.60, 750);
+                    addTextBubble("它进来了", false, token, true);
+                    await showTopBanner("它进来了", token, 1000);
+                    addTextBubble("它在看我手机", false, token, true);
+                    await showTopBanner("它在看我手机", token, 1000);
+                    addTextBubble("救", false, token, true);
+                    await showTopBanner("救", token, 1050);
+
+                    /* ============================================================
+                       第四幕：反转与 5 秒死寂
+                       ============================================================ */
+                    triggerSubtlePress(topBanner);
+                    await sleep(150, token);
+                    hideTopBanner();
+                    viewChat.classList.remove('translate-x-full');
+                    viewDialer.classList.add('opacity-0', 'pointer-events-none');
+                    scrollChatBottom();
+                    stage.classList.add('stage-tremble');
+                    sfx.playRumble();
+                    await sleep(750, token);
+
+                    await typeSegment({ syllables: ["wei"], cands: ["喂", "为", "位", "未"], commit: "喂？", keyDelay: 52 }, token);
+                    await typeSegment({ syllables: ["hai", "zai", "ma"], cands: ["还在吗", "还在", "还有吗", "海在"], commit: "还在吗？", keyDelay: 50 }, token);
+                    await typeSegment({ syllables: ["bie", "xia", "wo"], cands: ["别吓我", "别吓", "别怕", "别走"], commit: "别吓我！", keyDelay: 50, useTouchPick: true }, token);
+                    await sendTypedMessage(token);
+
+                    // 死寂停顿 5 秒（BGM 压低至 0.03）
+                    sfx.fadeBgmTo(0.03, 1300);
+                    await sleep(5000, token);
+
+                    // 反转回升至 0.62
+                    sfx.fadeBgmTo(0.62, 1600);
+                    addTextBubble("刚才那条消息不是我发的。", false, token);
+                    await sleep(2000, token);
+                    addTextBubble("你有没有发现……", false, token);
+                    await sleep(1900, token);
+                    addTextBubble("从头到尾，只有我们两个人。", false, token);
+                    await sleep(2100, token);
+                    addTextBubble("但你现在，好像也在被什么人看着。", false, token);
+                    await sleep(2100, token);
+
+                    /* ============================================================
+                       第五幕：终极留白与冷感暗色短信自我介绍卡片（停留 8 秒）
+                       ============================================================ */
+                    typedTextEl.textContent = "……";
+                    syncPlaceholder();
+                    await sleep(420, token);
+
+                    await typeSegment({ syllables: ["ni"], cands: ["你", "你们", "你好", "你的"], commit: "你", keyDelay: 165, pauseBeforePick: 320, useTouchPick: true }, token);
+                    await sleep(180, token);
+                    await typeSegment({ syllables: ["shi"], cands: ["是", "什么", "时间", "事"], commit: "是", keyDelay: 170, pauseBeforePick: 340, useTouchPick: true }, token);
+                    await sleep(220, token);
+                    await typeSegment({ syllables: ["shei"], cands: ["谁", "谁啊", "谁在", "谁的"], commit: "谁？", keyDelay: 185, pauseBeforePick: 380, useTouchPick: true }, token);
+                    await sendTypedMessage(token);
+
+                    iosKeyboard.classList.remove('overflow-visible');
+                    iosKeyboard.classList.add('overflow-hidden');
+                    iosKeyboard.style.height = '0px';
+                    iosKeyboard.style.opacity = '0';
+
+                    // 停顿 2 秒 -> 轻微噪点闪烁 -> 纯黑屏 2 秒
+                    sfx.fadeBgmTo(0.25, 1500);
+                    await sleep(2000, token);
+                    staticNoise.classList.add('flicker-active');
+                    sfx.playRumble();
+                    await sleep(550, token);
+                    staticNoise.classList.remove('flicker-active');
+                    stage.classList.remove('stage-tremble');
+
+                    blackOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                    blackOverlay.classList.add('opacity-100', 'pointer-events-auto');
+                    await sleep(2000, token);
+
+                    // 弹出冷感拟真暗色短信界面自我介绍卡片，停留 8 秒
+                    smsProfileView.classList.remove('opacity-0', 'pointer-events-none');
+                    smsProfileView.classList.add('opacity-100', 'pointer-events-auto');
+                    void smsCountdownBar.offsetWidth;
+                    smsCountdownBar.classList.add('countdown-running');
+
+                    await sleep(6600, token);
+                    sfx.fadeBgmTo(0.0, 1400);
+                    await sleep(1400, token);
+
+                    // 柔和淡出至黑屏，BGM 彻底归零，无缝循环
+                    smsProfileView.classList.add('opacity-0', 'pointer-events-none');
+                    smsProfileView.classList.remove('opacity-100', 'pointer-events-auto');
+                    await sleep(600, token);
+                    sfx.stopAndResetBgm();
+                    await sleep(500, token);
+
+                } catch (e) {
+                    if (e.message === 'CANCELLED') return;
+                    console.error(e);
+                    return;
+                }
+            }
+        }
+
+        /* ==========================================================================
+           6. 首次交互静默解锁音频 & 右上角声音开关
+           ========================================================================== */
+        function handleUserUnlock() {
+            if (soundEnabled) {
+                sfx.unlockSilently();
+            }
+        }
+        window.addEventListener('pointerdown', handleUserUnlock, { passive: true });
+        window.addEventListener('touchstart', handleUserUnlock, { passive: true });
+        window.addEventListener('click', handleUserUnlock, { passive: true });
+        window.addEventListener('keydown', handleUserUnlock, { passive: true });
+
+        soundToggle.addEventListener('click', (e) => {
+            e.stopPropagation();
+            soundEnabled = !soundEnabled;
+            if (soundEnabled) {
+                sfx.ensureContext();
+                if (bgmEl.paused) {
+                    sfx.unlockSilently();
+                } else {
+                    sfx.fadeBgmTo(currentBgmTargetVol, 500);
+                }
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+                soundToggle.title = '关闭声音';
+                soundToggle.setAttribute('aria-label', '关闭声音');
+            } else {
+                sfx.cancelBgmFade();
+                bgmEl.volume = 0;
+                bgmEl.pause();
+                iconSoundOn.classList.add('hidden');
+                iconSoundOff.classList.remove('hidden');
+                soundToggle.title = '开启声音';
+                soundToggle.setAttribute('aria-label', '开启声音');
+            }
+        });
+
+        window.onload = function () {
+            buildIOSKeyboard();
+            sfx.ensureContext();
+            playStoryLoop();
+        };
+    </script>
+</body>
+</html>
