@@ -1,0 +1,1161 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <title>一只鸡</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+            user-select: none;
+        }
+
+        html, body {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100dvh;
+            background-color: #050506;
+            color: #f2f2f7;
+            font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Helvetica Neue", sans-serif;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* 手机端边缘到边缘全屏，桌面端居中深色手机画框 */
+        #stage {
+            position: relative;
+            width: 100%;
+            height: 100dvh;
+            background-color: #0b0b0c;
+            overflow: hidden;
+            transform-origin: center center;
+        }
+
+        @media (min-width: 520px) {
+            #stage {
+                width: min(390px, 92vw);
+                height: min(812px, 92dvh);
+                border-radius: 40px;
+                box-shadow:
+                    0 32px 84px -16px rgba(0, 0, 0, 0.92),
+                    0 0 0 1px rgba(255, 255, 255, 0.08),
+                    inset 0 0 40px rgba(0, 0, 0, 0.45);
+            }
+        }
+
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+        /* 聊天气泡向内轻微弹性弹出 */
+        @keyframes bubbleInLeft {
+            0% { opacity: 0; transform: scale(0.86) translateY(12px) translateX(-8px); }
+            65% { opacity: 1; transform: scale(1.015) translateY(-1px) translateX(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0) translateX(0); }
+        }
+        @keyframes bubbleInRight {
+            0% { opacity: 0; transform: scale(0.86) translateY(12px) translateX(8px); }
+            65% { opacity: 1; transform: scale(1.015) translateY(-1px) translateX(0); }
+            100% { opacity: 1; transform: scale(1) translateY(0) translateX(0); }
+        }
+        .anim-bubble-left {
+            transform-origin: bottom left;
+            animation: bubbleInLeft 0.44s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+        }
+        .anim-bubble-right {
+            transform-origin: bottom right;
+            animation: bubbleInRight 0.44s cubic-bezier(0.34, 1.4, 0.64, 1) forwards;
+        }
+
+        /* 输入框闪烁光标 */
+        @keyframes blink {
+            0%, 48% { opacity: 1; }
+            52%, 100% { opacity: 0; }
+        }
+        .input-cursor {
+            display: inline-block;
+            width: 2px;
+            height: 1.1em;
+            background: #5e8fc5;
+            vertical-align: -0.15em;
+            margin-left: 1px;
+            border-radius: 1px;
+            animation: blink 0.9s infinite;
+        }
+
+        /* iOS 夜间模式键盘按键样式 */
+        .ios-key {
+            background-color: #48484a;
+            color: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.06s ease;
+        }
+        .ios-key-func {
+            background-color: #2c2c2e;
+            color: #f2f2f7;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.06s ease;
+        }
+        .ios-key-confirm {
+            background-color: #6b5b54;
+            color: #ffffff;
+            border-radius: 6px;
+            box-shadow: 0 1px 0 rgba(0, 0, 0, 0.55);
+            transition: transform 0.06s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.06s ease;
+        }
+        .ios-key.pressed {
+            background-color: #6e6e73 !important;
+            transform: translateY(-2px) scale(1.05);
+            z-index: 10;
+        }
+        .ios-key-func.pressed {
+            background-color: #48484a !important;
+            transform: scale(0.96);
+        }
+        .ios-key-confirm.pressed {
+            background-color: #827068 !important;
+            transform: scale(0.96);
+        }
+
+        /* 拨号盘按键按压效果 */
+        .dial-btn {
+            background-color: #2c2c2e;
+            transition: transform 0.08s ease, background-color 0.08s ease;
+        }
+        .dial-btn.pressed {
+            background-color: #545458 !important;
+            transform: scale(0.94);
+        }
+
+        /* 纯自然按压反馈（绝无点击光圈） */
+        .subtle-press {
+            transform: scale(0.96) !important;
+            opacity: 0.78 !important;
+            transition: transform 0.12s ease, opacity 0.12s ease !important;
+        }
+
+        /* 顶栏通话小窗挂断红闪 */
+        @keyframes pillDisconnect {
+            0% { background-color: #248a3d; opacity: 1; }
+            30% { background-color: #d70015; opacity: 0.9; }
+            60% { background-color: #80000c; opacity: 0.4; }
+            100% { background-color: #d70015; opacity: 0; transform: translateY(-100%); }
+        }
+        .pill-disconnecting {
+            animation: pillDisconnect 0.55s ease-out forwards;
+        }
+
+        /* 第五幕：画面轻微抖动 */
+        @keyframes stageShake {
+            0%, 100% { transform: translate(0, 0); }
+            15% { transform: translate(-2.5px, 1.5px); }
+            30% { transform: translate(2.5px, -1.5px); }
+            45% { transform: translate(-2px, -1px); }
+            60% { transform: translate(2px, 1.2px); }
+            75% { transform: translate(-1.2px, 0.5px); }
+            90% { transform: translate(0.8px, -0.6px); }
+        }
+        .stage-shake {
+            animation: stageShake 0.42s cubic-bezier(0.36, 0.07, 0.19, 0.97) 2;
+        }
+
+        /* 名片弹出缓动 */
+        .profile-card-hidden {
+            opacity: 0;
+            transform: scale(0.92) translateY(14px);
+        }
+        .profile-card-visible {
+            opacity: 1;
+            transform: scale(1) translateY(0);
+            transition: opacity 0.7s cubic-bezier(0.22, 1, 0.36, 1),
+                        transform 0.75s cubic-bezier(0.34, 1.35, 0.64, 1);
+        }
+    </style>
+</head>
+<body class="antialiased">
+
+    <!-- 主舞台 -->
+    <main id="stage">
+
+        <!-- =================================================================
+             1. 底层视图：iOS 夜间模式拨号键盘界面
+             ================================================================= -->
+        <section id="view-dialer" class="absolute inset-0 z-10 bg-[#000000] flex flex-col justify-between pt-16 pb-10 px-8">
+            <!-- 号码显示区 -->
+            <div class="h-24 flex flex-col items-center justify-center">
+                <div id="dial-display" class="text-[38px] font-light tracking-[0.06em] text-white min-h-[48px]"></div>
+                <div id="dial-sub" class="text-[13px] text-[#30d158] mt-1 opacity-0 transition-opacity duration-200">紧急呼叫</div>
+            </div>
+
+            <!-- 12宫格数字按键 -->
+            <div class="grid grid-cols-3 gap-x-6 gap-y-4 place-items-center my-auto">
+                <div data-dial="1" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">1</span><span class="text-[9px] tracking-[0.18em] text-transparent mt-0.5">.</span></div>
+                <div data-dial="2" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">2</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">ABC</span></div>
+                <div data-dial="3" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">3</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">DEF</span></div>
+                <div data-dial="4" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">4</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">GHI</span></div>
+                <div data-dial="5" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">5</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">JKL</span></div>
+                <div data-dial="6" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">6</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">MNO</span></div>
+                <div data-dial="7" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">7</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">PQRS</span></div>
+                <div data-dial="8" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">8</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">TUV</span></div>
+                <div data-dial="9" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">9</span><span class="text-[9px] tracking-[0.18em] text-[#aeaeb2] mt-0.5">WXYZ</span></div>
+                <div data-dial="*" class="dial-btn w-[72px] h-[72px] rounded-full flex items-center justify-center"><span class="text-[34px] font-light leading-none pt-2">*</span></div>
+                <div data-dial="0" class="dial-btn w-[72px] h-[72px] rounded-full flex flex-col items-center justify-center"><span class="text-[30px] font-normal leading-none">0</span><span class="text-[10px] text-[#aeaeb2] leading-none mt-0.5">+</span></div>
+                <div data-dial="#" class="dial-btn w-[72px] h-[72px] rounded-full flex items-center justify-center"><span class="text-[28px] font-light leading-none">#</span></div>
+            </div>
+
+            <!-- 底部绿色拨号按钮 -->
+            <div class="flex items-center justify-center pt-2">
+                <div id="btn-call-green" class="w-[72px] h-[72px] rounded-full bg-[#30d158] flex items-center justify-center text-white shadow-lg transition-transform duration-100">
+                    <svg class="w-8 h-8 fill-current" viewBox="0 0 24 24">
+                        <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             2. 主聊天视图（向右滑出即可露出拨号盘）
+             ================================================================= -->
+        <section id="view-chat" class="absolute inset-0 z-20 bg-[#0b0b0c] flex flex-col transition-transform duration-300 ease-out">
+            <!-- 顶部柔和暗角渐变（无任何头像/用户名栏） -->
+            <div class="pointer-events-none absolute top-0 left-0 right-0 h-14 bg-gradient-to-b from-[#0b0b0c] via-[#0b0b0c]/85 to-transparent z-10"></div>
+
+            <!-- 聊天消息展示区 -->
+            <div id="chat-viewport" class="flex-1 overflow-y-auto no-scrollbar px-4 pt-14 pb-3 flex flex-col justify-end">
+                <div id="messages-list" class="flex flex-col gap-2.5 w-full"></div>
+            </div>
+
+            <!-- 底部输入栏 + iOS 夜间键盘 -->
+            <footer class="bg-[#121214] border-t border-white/[0.05] shrink-0 z-20 flex flex-col">
+                <div class="px-3 py-2 flex items-center gap-2.5">
+                    <div class="flex-1 min-h-[38px] bg-[#0b0b0c] border border-white/[0.08] rounded-[20px] px-3.5 py-1.5 flex items-center text-[14.5px] leading-snug text-[#f2f2f7]">
+                        <span id="typed-text" class="break-all"></span><span class="input-cursor"></span>
+                        <span id="input-placeholder" class="text-[#636366] text-[14px] pointer-events-none">发消息...</span>
+                    </div>
+                </div>
+
+                <!-- 苹果 iOS 夜间模式中文全键盘 -->
+                <div class="bg-[#1c1c1e] flex flex-col" style="height: 294px;">
+                    <div class="bg-[#1c1c1e] border-b border-white/[0.06] px-2.5 pt-1 pb-1.5 flex flex-col justify-center min-h-[52px]">
+                        <div class="h-4 flex items-center">
+                            <span id="pinyin-bar" class="text-[11.5px] font-mono tracking-wide text-[#aeaeb2] pl-0.5"></span>
+                        </div>
+                        <div id="candidate-bar" class="h-7 flex items-center gap-1.5 overflow-hidden mt-0.5">
+                            <span class="text-[12px] text-[#636366] pl-0.5">简体拼音</span>
+                        </div>
+                    </div>
+
+                    <div class="px-[4px] pt-2 pb-1 flex flex-col gap-[10px] flex-1">
+                        <div id="kb-r1" class="flex gap-[5px] justify-center"></div>
+                        <div id="kb-r2" class="flex gap-[5px] justify-center px-[4.5%]"></div>
+                        <div id="kb-r3" class="flex gap-[5px] justify-center"></div>
+                        <div class="flex gap-[6px] justify-center items-center">
+                            <div data-key="123" class="ios-key-func h-[40px] w-[13%] text-[13px] font-medium flex items-center justify-center">123</div>
+                            <div data-key="EMOJI" class="ios-key-func h-[40px] w-[11%] flex items-center justify-center">
+                                <svg class="w-5 h-5 text-[#e5e5ea]" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24">
+                                    <circle cx="12" cy="12" r="9"/><path stroke-linecap="round" d="M8.5 14.5s1.3 1.8 3.5 1.8 3.5-1.8 3.5-1.8"/><circle cx="9" cy="10" r="1" fill="currentColor"/><circle cx="15" cy="10" r="1" fill="currentColor"/>
+                                </svg>
+                            </div>
+                            <div data-key="SPACE" class="ios-key h-[40px] flex-1 text-[14px] text-[#f2f2f7] flex items-center justify-center">空格</div>
+                            <div data-key="CONFIRM" class="ios-key-confirm h-[40px] w-[23%] text-[14px] font-medium flex items-center justify-center">确认</div>
+                        </div>
+                    </div>
+
+                    <div class="h-9 px-6 flex items-center justify-between text-[#aeaeb2] pb-1">
+                        <svg class="w-[21px] h-[21px]" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="9.5"/><path d="M2.8 9h18.4M2.8 15h18.4M12 2.5a14.5 14.5 0 0 0 0 19M12 2.5a14.5 14.5 0 0 1 0 19"/>
+                        </svg>
+                        <div class="w-28 h-1 bg-white/25 rounded-full"></div>
+                        <svg class="w-5 h-5 opacity-70" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.5a4 4 0 004-4V7a4 4 0 10-8 0v7.5a4 4 0 004 4zM19 11.5v3a7 7 0 01-14 0v-3M12 21.5v-3"/>
+                        </svg>
+                    </div>
+                </div>
+            </footer>
+        </section>
+
+        <!-- =================================================================
+             3. 正在拨打 110 全屏通话界面（第三幕）
+             ================================================================= -->
+        <section id="view-calling" class="absolute inset-0 z-30 bg-gradient-to-b from-[#16181d] via-[#0c0d10] to-[#060608] flex flex-col justify-between pt-20 pb-14 px-9 opacity-0 pointer-events-none transition-opacity duration-250">
+            <div class="flex flex-col items-center text-center">
+                <div class="text-[38px] font-light tracking-wider text-white">110</div>
+                <div class="text-[15px] text-[#aeaeb2] mt-1.5 tracking-wide">正在联系...</div>
+            </div>
+
+            <!-- 6个标准暗色通话功能键 -->
+            <div class="grid grid-cols-3 gap-x-6 gap-y-6 place-items-center my-auto opacity-85">
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.1] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3zM19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">静音</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.1] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><circle cx="6" cy="6" r="1.5"/><circle cx="12" cy="6" r="1.5"/><circle cx="18" cy="6" r="1.5"/><circle cx="6" cy="12" r="1.5"/><circle cx="12" cy="12" r="1.5"/><circle cx="18" cy="12" r="1.5"/><circle cx="6" cy="18" r="1.5"/><circle cx="12" cy="18" r="1.5"/><circle cx="18" cy="18" r="1.5"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">拨号键盘</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.1] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5zM15.54 8.46a5 5 0 010 7.07M19.07 4.93a10 10 0 010 14.14"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">免提</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 opacity-45">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.08] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14m-7-7h14"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">添加通话</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 opacity-45">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.08] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><rect x="3" y="6" width="14" height="12" rx="2"/><path stroke-linecap="round" stroke-linejoin="round" d="M17 10l4-2v8l-4-2"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">视频</span>
+                </div>
+                <div class="flex flex-col items-center gap-1.5 opacity-45">
+                    <div class="w-16 h-16 rounded-full bg-white/[0.08] flex items-center justify-center text-white">
+                        <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.7" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path stroke-linecap="round" d="M5 20a7 7 0 0114 0"/></svg>
+                    </div>
+                    <span class="text-[11px] text-[#aeaeb2]">通讯录</span>
+                </div>
+            </div>
+
+            <!-- 红色挂断按钮 -->
+            <div class="flex justify-center">
+                <div class="w-[70px] h-[70px] rounded-full bg-[#ff3b30] flex items-center justify-center text-white shadow-lg">
+                    <svg class="w-8 h-8 fill-current rotate-[135deg]" viewBox="0 0 24 24">
+                        <path d="M6.62 10.79a15.05 15.05 0 006.59 6.59l2.2-2.2a1 1 0 011.01-.24c1.12.37 2.33.57 3.58.57a1 1 0 011 1V20a1 1 0 01-1 1C10.61 21 3 13.39 3 4a1 1 0 011-1h3.5a1 1 0 011 1c0 1.25.2 2.46.57 3.58a1 1 0 01-.25 1.01l-2.2 2.2z"/>
+                    </svg>
+                </div>
+            </div>
+        </section>
+
+        <!-- =================================================================
+             4. 顶栏通话小窗条（挂小窗状态：正在拨打 110...）
+             ================================================================= -->
+        <div id="top-call-pill" class="absolute top-3 left-1/2 -translate-x-1/2 z-40 px-4 py-1.5 rounded-full bg-[#248a3d] text-white text-[12px] font-medium flex items-center gap-2 shadow-lg opacity-0 pointer-events-none transition-all duration-300 -translate-y-8">
+            <span class="w-2 h-2 rounded-full bg-white animate-pulse"></span>
+            <span>正在拨打 110...</span>
+        </div>
+
+        <!-- =================================================================
+             5. 顶部 iOS 夜间模式消息通知横幅（打断拨号）
+             ================================================================= -->
+        <div id="top-banner" class="absolute top-3 left-3 right-3 z-50 rounded-2xl bg-[#252529]/95 backdrop-blur-xl border border-white/[0.1] px-3.5 py-3 shadow-[0_14px_36px_rgba(0,0,0,0.65)] flex items-center gap-3 -translate-y-[130%] transition-transform duration-300 ease-out">
+            <div class="w-9 h-9 rounded-xl bg-[#34c759]/20 border border-[#34c759]/30 flex items-center justify-center text-[#30d158] shrink-0">
+                <svg class="w-5 h-5 fill-current" viewBox="0 0 24 24"><path d="M20 2H4a2 2 0 00-2 2v18l4-4h14a2 2 0 002-2V4a2 2 0 00-2-2z"/></svg>
+            </div>
+            <div class="flex-1 min-w-0">
+                <div class="flex items-center justify-between">
+                    <span class="text-[12px] font-semibold text-white/90">新消息</span>
+                    <span class="text-[10.5px] text-[#8e8e93]">现在</span>
+                </div>
+                <p id="banner-text" class="text-[13.5px] text-[#e5e5ea] truncate mt-0.5"></p>
+            </div>
+        </div>
+
+        <!-- =================================================================
+             6. 第五幕全屏：纯黑屏（1.8s） + 「一只鸡」深色毛玻璃名片
+             ================================================================= -->
+        <div id="black-overlay" style="z-index: 9999;" class="absolute inset-0 bg-black flex items-center justify-center px-6 opacity-0 pointer-events-none transition-opacity duration-250">
+            <div id="profile-card" class="profile-card-hidden relative w-full max-w-[328px] rounded-[28px] p-7 bg-white/[0.06] backdrop-blur-2xl border border-white/[0.11] shadow-[0_24px_64px_rgba(0,0,0,0.75)]">
+                <div class="pointer-events-none absolute -top-10 left-1/2 -translate-x-1/2 w-40 h-20 bg-white/[0.07] blur-2xl rounded-full"></div>
+                <div class="relative flex flex-col items-center text-center">
+                    <h1 class="text-[28px] font-semibold tracking-tight text-white">一只鸡</h1>
+                    <div class="w-12 h-px bg-white/[0.14] my-5"></div>
+                    <p class="text-[14.5px] leading-[1.9] text-[#e5e5ea]/90 whitespace-pre-line text-center">最近在做很多新人向美化，边学边折腾，欢迎大家来体验、指出 bug，也超欢迎返图交流。
+谢谢你点开我的主页。</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- 右下角唯一极简声音开关按钮 -->
+    <button id="sound-toggle" type="button" title="关闭声音" aria-label="关闭声音" style="z-index: 10000;" class="fixed bottom-4 right-4 w-10 h-10 rounded-full bg-[#1c1c1e]/80 backdrop-blur-md border border-white/[0.1] text-[#e5e5ea] hover:text-white flex items-center justify-center shadow-lg transition-all duration-150 active:scale-95">
+        <svg id="icon-sound-on" class="w-[18px] h-[18px]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M15.54 8.46a5 5 0 010 7.07M18.36 5.64a9 9 0 010 12.73"/>
+        </svg>
+        <svg id="icon-sound-off" class="w-[18px] h-[18px] hidden text-[#8e8e93]" fill="none" stroke="currentColor" stroke-width="1.9" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M11 5L6 9H3v6h3l5 4V5z"/>
+            <path stroke-linecap="round" stroke-linejoin="round" d="M22 9l-6 6M16 9l6 6"/>
+        </svg>
+    </button>
+
+    <script>
+        /* ==========================================================================
+           1. Web Audio API 纯代码实时音效合成引擎
+           ========================================================================== */
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+            init() {
+                if (!this.ctx) {
+                    const AudioCtx = window.AudioContext || window.webkitAudioContext;
+                    if (!AudioCtx) return;
+                    this.ctx = new AudioCtx();
+                }
+                if (this.ctx.state === 'suspended') {
+                    this.ctx.resume().catch(() => {});
+                }
+            }
+            canPlay() {
+                return !this.muted && this.ctx && this.ctx.state === 'running';
+            }
+            // iOS 键盘按键声
+            playKey() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const bufferSize = Math.floor(this.ctx.sampleRate * 0.018);
+                const buffer = this.ctx.createBuffer(1, bufferSize, this.ctx.sampleRate);
+                const data = buffer.getChannelData(0);
+                for (let i = 0; i < bufferSize; i++) {
+                    data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.25));
+                }
+                const noise = this.ctx.createBufferSource();
+                noise.buffer = buffer;
+                const filter = this.ctx.createBiquadFilter();
+                filter.type = 'bandpass';
+                filter.frequency.setValueAtTime(1400 + Math.random() * 240, now);
+                filter.Q.value = 1.6;
+                const gain = this.ctx.createGain();
+                gain.gain.setValueAtTime(0.26, now);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.02);
+                noise.connect(filter).connect(gain).connect(this.ctx.destination);
+                noise.start(now);
+
+                const osc = this.ctx.createOscillator();
+                const oscGain = this.ctx.createGain();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(210 + Math.random() * 20, now);
+                osc.frequency.exponentialRampToValueAtTime(90, now + 0.022);
+                oscGain.gain.setValueAtTime(0.12, now);
+                oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.024);
+                osc.connect(oscGain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.025);
+            }
+            // 消息发送“咻”声
+            playSend() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(360, now);
+                osc.frequency.exponentialRampToValueAtTime(960, now + 0.11);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.15, now + 0.025);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.13);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.14);
+            }
+            // 冷感消息接收提示音
+            playReceive() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [587.33, 880].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.065);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.065);
+                    gain.gain.linearRampToValueAtTime(0.11, now + idx * 0.065 + 0.015);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.065 + 0.22);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now + idx * 0.065);
+                    osc.stop(now + idx * 0.065 + 0.24);
+                });
+            }
+            // 顶部通知横幅弹出提示音
+            playBanner() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [783.99, 1046.5].forEach((f, idx) => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(f, now + idx * 0.055);
+                    gain.gain.setValueAtTime(0.001, now + idx * 0.055);
+                    gain.gain.linearRampToValueAtTime(0.12, now + idx * 0.055 + 0.012);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + idx * 0.055 + 0.18);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now + idx * 0.055);
+                    osc.stop(now + idx * 0.055 + 0.2);
+                });
+            }
+            // 标准 DTMF 拨号双音（1 和 0）
+            playDTMF(digit) {
+                if (!this.canPlay()) return;
+                const map = { '1': [697, 1209], '0': [941, 1336] };
+                const pair = map[digit] || [697, 1209];
+                const now = this.ctx.currentTime;
+                pair.forEach(freq => {
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(freq, now);
+                    gain.gain.setValueAtTime(0.001, now);
+                    gain.gain.linearRampToValueAtTime(0.09, now + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.14);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.15);
+                });
+            }
+            // 微弱接不通的连接等待音
+            playConnecting() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                osc.type = 'sine';
+                osc.frequency.setValueAtTime(425, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.055, now + 0.04);
+                gain.gain.setValueAtTime(0.055, now + 0.75);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.9);
+                osc.connect(gain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.92);
+            }
+            // 冰冷挂断提示音
+            playDisconnect() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                [0, 0.24].forEach(offset => {
+                    const t = now + offset;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(480, t);
+                    osc.frequency.exponentialRampToValueAtTime(340, t + 0.16);
+                    gain.gain.setValueAtTime(0.001, t);
+                    gain.gain.linearRampToValueAtTime(0.11, t + 0.01);
+                    gain.gain.exponentialRampToValueAtTime(0.001, t + 0.18);
+                    osc.connect(gain).connect(this.ctx.destination);
+                    osc.start(t);
+                    osc.stop(t + 0.19);
+                });
+            }
+            // 第五幕轻微抖动时的低沉闷响
+            playThud() {
+                if (!this.canPlay()) return;
+                const now = this.ctx.currentTime;
+                const osc = this.ctx.createOscillator();
+                const gain = this.ctx.createGain();
+                const filter = this.ctx.createBiquadFilter();
+                osc.type = 'triangle';
+                osc.frequency.setValueAtTime(95, now);
+                osc.frequency.exponentialRampToValueAtTime(34, now + 0.32);
+                filter.type = 'lowpass';
+                filter.frequency.setValueAtTime(190, now);
+                gain.gain.setValueAtTime(0.001, now);
+                gain.gain.linearRampToValueAtTime(0.55, now + 0.015);
+                gain.gain.exponentialRampToValueAtTime(0.001, now + 0.4);
+                osc.connect(filter).connect(gain).connect(this.ctx.destination);
+                osc.start(now);
+                osc.stop(now + 0.42);
+            }
+        }
+
+        const sfx = new SoundEngine();
+
+        /* ==========================================================================
+           2. DOM 引用与单次运行令牌
+           ========================================================================== */
+        const stage = document.getElementById('stage');
+        const viewChat = document.getElementById('view-chat');
+        const viewCalling = document.getElementById('view-calling');
+        const dialDisplay = document.getElementById('dial-display');
+        const dialSub = document.getElementById('dial-sub');
+        const btnCallGreen = document.getElementById('btn-call-green');
+        const topCallPill = document.getElementById('top-call-pill');
+        const topBanner = document.getElementById('top-banner');
+        const bannerText = document.getElementById('banner-text');
+
+        const chatViewport = document.getElementById('chat-viewport');
+        const messagesList = document.getElementById('messages-list');
+        const typedTextEl = document.getElementById('typed-text');
+        const inputPlaceholder = document.getElementById('input-placeholder');
+        const pinyinBar = document.getElementById('pinyin-bar');
+        const candidateBar = document.getElementById('candidate-bar');
+
+        const blackOverlay = document.getElementById('black-overlay');
+        const profileCard = document.getElementById('profile-card');
+        const soundToggle = document.getElementById('sound-toggle');
+        const iconSoundOn = document.getElementById('icon-sound-on');
+        const iconSoundOff = document.getElementById('icon-sound-off');
+
+        let runToken = 0;
+
+        /* ==========================================================================
+           3. 构建 iOS 夜间模式全键盘
+           ========================================================================== */
+        function buildIOSKeyboard() {
+            const r1 = "qwertyuiop".split("");
+            const r2 = "asdfghjkl".split("");
+            const r3 = "zxcvbnm".split("");
+            const r1El = document.getElementById('kb-r1');
+            const r2El = document.getElementById('kb-r2');
+            const r3El = document.getElementById('kb-r3');
+
+            const makeLetter = (ch) => {
+                const d = document.createElement('div');
+                d.dataset.key = ch.toUpperCase();
+                d.className = 'ios-key h-[40px] flex-1 text-[20px] font-normal flex items-center justify-center pb-0.5';
+                d.textContent = ch;
+                return d;
+            };
+
+            r1.forEach(c => r1El.appendChild(makeLetter(c)));
+            r2.forEach(c => r2El.appendChild(makeLetter(c)));
+
+            const shift = document.createElement('div');
+            shift.dataset.key = 'SHIFT';
+            shift.className = 'ios-key-func h-[40px] w-[12.5%] flex items-center justify-center';
+            shift.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5l7 7.5h-4v7H9v-7H5l7-7.5z"/></svg>`;
+            r3El.appendChild(shift);
+
+            r3.forEach(c => r3El.appendChild(makeLetter(c)));
+
+            const bs = document.createElement('div');
+            bs.dataset.key = 'BACKSPACE';
+            bs.className = 'ios-key-func h-[40px] w-[12.5%] flex items-center justify-center';
+            bs.innerHTML = `<svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 6.5H9.2L3.5 12l5.7 5.5H21a1 1 0 001-1v-9a1 1 0 00-1-1zm-9.2 3.3l4.4 4.4m0-4.4l-4.4 4.4"/></svg>`;
+            r3El.appendChild(bs);
+        }
+
+        /* ==========================================================================
+           4. 动画与交互辅助函数
+           ========================================================================== */
+        async function sleep(ms, token) {
+            await new Promise(resolve => setTimeout(resolve, ms));
+            if (runToken !== token) throw new Error('CANCELLED');
+        }
+
+        function triggerSubtlePress(el) {
+            if (!el) return;
+            el.classList.add('subtle-press');
+            setTimeout(() => el.classList.remove('subtle-press'), 130);
+        }
+
+        function pressKey(keyName) {
+            const k = keyName === ' ' ? 'SPACE' : keyName.toUpperCase();
+            const el = document.querySelector(`[data-key="${k}"]`);
+            if (el) {
+                el.classList.remove('pressed');
+                void el.offsetWidth;
+                el.classList.add('pressed');
+                setTimeout(() => el.classList.remove('pressed'), 100);
+            }
+            sfx.playKey();
+        }
+
+        function pressDialDigit(digit) {
+            const el = document.querySelector(`[data-dial="${digit}"]`);
+            if (el) {
+                el.classList.remove('pressed');
+                void el.offsetWidth;
+                el.classList.add('pressed');
+                setTimeout(() => el.classList.remove('pressed'), 140);
+            }
+            dialDisplay.textContent += digit;
+            sfx.playDTMF(digit);
+            if (dialDisplay.textContent === '110') {
+                dialSub.style.opacity = '1';
+            }
+        }
+
+        function syncPlaceholder() {
+            inputPlaceholder.style.display = typedTextEl.textContent.length > 0 ? 'none' : 'inline';
+        }
+
+        function scrollChatBottom() {
+            requestAnimationFrame(() => {
+                chatViewport.scrollTo({ top: chatViewport.scrollHeight, behavior: 'smooth' });
+            });
+        }
+
+        function addTextBubble(text, isSelf, token, silent = false) {
+            if (token !== runToken) return;
+            const row = document.createElement('div');
+            row.className = `flex w-full ${isSelf ? 'justify-end' : 'justify-start'}`;
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-[82%] px-3.5 py-2.5 text-[14.5px] leading-relaxed break-words shadow-sm ${
+                isSelf
+                    ? 'bg-[#1f4264] text-white rounded-[18px] rounded-br-[5px] anim-bubble-right'
+                    : 'bg-[#1e1e22] text-[#e8e8ed] rounded-[18px] rounded-bl-[5px] anim-bubble-left'
+            }`;
+            bubble.textContent = text;
+            row.appendChild(bubble);
+            messagesList.appendChild(row);
+            scrollChatBottom();
+
+            if (!silent) {
+                if (isSelf) sfx.playSend();
+                else sfx.playReceive();
+            }
+        }
+
+        // 添加第五幕：对方发来的暗色调神秘模糊图片缩略图
+        function addMysteryImageBubble(token) {
+            if (token !== runToken) return null;
+            const row = document.createElement('div');
+            row.className = 'flex w-full justify-start';
+            const card = document.createElement('div');
+            card.className = 'w-[164px] h-[212px] rounded-2xl rounded-bl-[5px] overflow-hidden border border-white/[0.1] bg-[#0e0f12] relative anim-bubble-left shadow-lg';
+            card.innerHTML = `
+                <div class="absolute inset-0 bg-[radial-gradient(circle_at_50%_38%,rgba(120,130,150,0.22),rgba(8,8,10,0.96)_72%)]"></div>
+                <div class="absolute inset-0 backdrop-blur-[10px] flex flex-col items-center justify-center p-4">
+                    <div class="w-14 h-20 rounded-t-full bg-black/75 blur-[6px] opacity-80 translate-y-2"></div>
+                    <div class="w-24 h-12 rounded-t-full bg-black/80 blur-[8px] opacity-75"></div>
+                </div>
+                <div class="absolute bottom-2 right-2 px-2 py-0.5 rounded-full bg-black/60 text-[10px] text-[#aeaeb2] backdrop-blur-md border border-white/[0.08]">图片</div>
+            `;
+            row.appendChild(card);
+            messagesList.appendChild(row);
+            scrollChatBottom();
+            sfx.playReceive();
+            return card;
+        }
+
+        function renderCandidates(list = []) {
+            candidateBar.innerHTML = '';
+            if (!list.length) {
+                candidateBar.innerHTML = `<span class="text-[12px] text-[#636366] pl-0.5">简体拼音</span>`;
+                return [];
+            }
+            const els = [];
+            list.forEach((word, idx) => {
+                const span = document.createElement('span');
+                span.className = `px-2.5 py-0.5 rounded-md text-[15px] whitespace-nowrap transition-colors ${
+                    idx === 0 ? 'text-white font-medium' : 'text-[#d1d1d6]'
+                }`;
+                span.textContent = word;
+                candidateBar.appendChild(span);
+                els.push(span);
+            });
+            return els;
+        }
+
+        async function typeSegment({ py, pyDisplay, cands, commit, keyDelay = 62, pauseBeforePick = 180, useTouchPick = false }, token) {
+            const keys = py.split('');
+            let candEls = [];
+
+            for (let i = 0; i < keys.length; i++) {
+                pressKey(keys[i]);
+                pinyinBar.textContent = pyDisplay
+                    ? pyDisplay.slice(0, Math.min(pyDisplay.length, Math.ceil(((i + 1) / keys.length) * pyDisplay.length)))
+                    : py.slice(0, i + 1);
+                if (i === 1 || i === keys.length - 1) {
+                    candEls = renderCandidates(cands);
+                }
+                await sleep(keyDelay + Math.random() * 28, token);
+            }
+
+            if (pyDisplay) pinyinBar.textContent = pyDisplay;
+            candEls = renderCandidates(cands);
+            await sleep(pauseBeforePick, token);
+
+            if (useTouchPick && candEls[0]) {
+                triggerSubtlePress(candEls[0]);
+                sfx.playKey();
+                await sleep(110, token);
+            } else {
+                pressKey('SPACE');
+            }
+
+            pinyinBar.textContent = '';
+            renderCandidates([]);
+            typedTextEl.textContent += commit;
+            syncPlaceholder();
+            await sleep(70, token);
+        }
+
+        async function sendTypedMessage(token) {
+            await sleep(140, token);
+            pressKey('CONFIRM');
+            await sleep(85, token);
+            const text = typedTextEl.textContent;
+            typedTextEl.textContent = '';
+            syncPlaceholder();
+            addTextBubble(text, true, token);
+        }
+
+        async function showTopBanner(text, token) {
+            bannerText.textContent = text;
+            topBanner.classList.remove('-translate-y-[130%]');
+            topBanner.classList.add('translate-y-0');
+            sfx.playBanner();
+            await sleep(1100, token);
+        }
+
+        function hideTopBanner() {
+            topBanner.classList.add('-translate-y-[130%]');
+            topBanner.classList.remove('translate-y-0');
+        }
+
+        /* ==========================================================================
+           5. 五幕微恐反转主剧本：《宵夜》
+           ========================================================================== */
+        async function playStory() {
+            const token = ++runToken;
+
+            try {
+                /* ---------------- 第一幕：客厅里的声音 ---------------- */
+                await sleep(550, token);
+                addTextBubble("你回来了？我让你给我带的烧烤买了没？", false, token);
+                await sleep(1350, token);
+                addTextBubble("咱俩一块吃宵夜吧。", false, token);
+
+                // 停顿 3 秒
+                await sleep(3000, token);
+                addTextBubble("你在客厅忙啥呢？窸窸窣窣的，直接进我卧室呗，咱俩一块吃。", false, token);
+                await sleep(1100, token);
+
+                // 我方回复：我还没回去呢，你赶紧锁门！
+                await typeSegment({
+                    py: "wohaimeihuiqune",
+                    pyDisplay: "w'o'h'a'i'm'e'i'h'u'i'q'u'n'e",
+                    cands: ["我还没回去呢", "我还没回", "我还没", "我还"],
+                    commit: "我还没回去呢，",
+                    keyDelay: 60,
+                    useTouchPick: true
+                }, token);
+                await typeSegment({
+                    py: "niganjinsuomen",
+                    pyDisplay: "n'i'g'a'n'j'i'n's'u'o'm'e'n",
+                    cands: ["你赶紧锁门", "你赶紧", "赶紧锁门", "锁门"],
+                    commit: "你赶紧锁门！",
+                    keyDelay: 55
+                }, token);
+                await sendTypedMessage(token);
+
+                // 画面静止 5 秒
+                await sleep(5000, token);
+                addTextBubble("卧室门锁坏了……", false, token);
+                await sleep(1250, token);
+                addTextBubble("外面还有声音！", false, token);
+                await sleep(850, token);
+
+                // 我方回复：别出声，我帮你报警。
+                await typeSegment({
+                    py: "biechusheng",
+                    pyDisplay: "b'i'e'c'h'u's'h'e'n'g",
+                    cands: ["别出声", "别出", "别除", "别处"],
+                    commit: "别出声，",
+                    keyDelay: 52
+                }, token);
+                await typeSegment({
+                    py: "wobangnibaojing",
+                    pyDisplay: "w'o'b'a'n'g'n'i'b'a'o'j'i'n'g",
+                    cands: ["我帮你报警", "我帮你", "帮你报警", "报警"],
+                    commit: "我帮你报警。",
+                    keyDelay: 50,
+                    useTouchPick: true
+                }, token);
+                await sendTypedMessage(token);
+
+                /* ---------------- 第二幕：拨号打断与求救中断 ---------------- */
+                await sleep(650, token);
+                // 聊天界面向右滑出，露出 iOS 拨号盘
+                dialDisplay.textContent = '';
+                dialSub.style.opacity = '0';
+                viewChat.classList.add('translate-x-full');
+                await sleep(520, token);
+
+                // 依次按下 1 - 1 - 0
+                pressDialDigit('1');
+                await sleep(260, token);
+                pressDialDigit('1');
+                await sleep(260, token);
+                pressDialDigit('0');
+                await sleep(340, token);
+
+                // 按下绿色拨号键
+                triggerSubtlePress(btnCallGreen);
+                await sleep(220, token);
+
+                // 顶部横幅 1 突然弹出打断
+                addTextBubble("外面的人在靠近卧室门了！", false, token, true);
+                await showTopBanner("外面的人在靠近卧室门了！", token);
+
+                // 顶部横幅 2 紧接着弹出
+                addTextBubble("怎么办啊我好害怕", false, token, true);
+                await showTopBanner("怎么办啊我好害怕", token);
+
+                // 点击横幅切回聊天界面
+                triggerSubtlePress(topBanner);
+                await sleep(160, token);
+                hideTopBanner();
+                viewChat.classList.remove('translate-x-full');
+                scrollChatBottom();
+                await sleep(550, token);
+
+                // 快速打字安抚：你快拿点重东西把门堵上，我现在马上报警。
+                await typeSegment({
+                    py: "nikuainadianzhongdongxi",
+                    pyDisplay: "n'i'k'u'a'i'n'a'd'i'a'n'z'h'o'n'g'd'o'n'g'x'i",
+                    cands: ["你快拿点重东西", "你快拿点", "重东西", "你快"],
+                    commit: "你快拿点重东西",
+                    keyDelay: 46
+                }, token);
+                await typeSegment({
+                    py: "bamendushang",
+                    pyDisplay: "b'a'm'e'n'd'u's'h'a'n'g",
+                    cands: ["把门堵上", "把门", "堵上", "把们"],
+                    commit: "把门堵上，",
+                    keyDelay: 46,
+                    useTouchPick: true
+                }, token);
+                await typeSegment({
+                    py: "woxianzzaimashangbaojing",
+                    pyDisplay: "w'o'x'i'a'n'z'a'i'm'a's'h'a'n'g'b'a'o'j'i'n'g",
+                    cands: ["我现在马上报警", "我现在马上", "马上报警", "我现在"],
+                    commit: "我现在马上报警。",
+                    keyDelay: 45
+                }, token);
+                await sendTypedMessage(token);
+
+                // 对方急促断续发出：你快 / 救
+                await sleep(1000, token);
+                addTextBubble("你快", false, token);
+                await sleep(850, token);
+                addTextBubble("救", false, token);
+                await sleep(950, token);
+
+                /* ---------------- 第三幕：接不通的 110 与诡异挂断 ---------------- */
+                // 切入 110 通话中界面
+                viewCalling.classList.remove('opacity-0', 'pointer-events-none');
+                viewCalling.classList.add('opacity-100');
+                await sleep(300, token);
+                sfx.playConnecting();
+                await sleep(1550, token);
+                sfx.playConnecting();
+                await sleep(1100, token);
+
+                // 挂小窗回到聊天界面
+                viewCalling.classList.add('opacity-0', 'pointer-events-none');
+                viewCalling.classList.remove('opacity-100');
+                topCallPill.classList.remove('opacity-0', '-translate-y-8');
+                topCallPill.classList.add('opacity-100', 'translate-y-0');
+                await sleep(600, token);
+
+                // 我方发送：你怎么没动静了？还好吗？
+                await typeSegment({
+                    py: "nizenmemeidongjingle",
+                    pyDisplay: "n'i'z'e'n'm'e'm'e'i'd'o'n'g'j'i'n'g'l'e",
+                    cands: ["你怎么没动静了", "你怎么没", "没动静了", "你怎么"],
+                    commit: "你怎么没动静了？",
+                    keyDelay: 52
+                }, token);
+                await typeSegment({
+                    py: "haihaoma",
+                    pyDisplay: "h'a'i'h'a'o'm'a",
+                    cands: ["还好吗", "还好", "还行吗", "好吗"],
+                    commit: "还好吗？",
+                    keyDelay: 54,
+                    useTouchPick: true
+                }, token);
+                await sendTypedMessage(token);
+
+                // 死寂停顿 5 秒
+                await sleep(5000, token);
+
+                // 顶栏通话小窗突然红闪自动挂断消失
+                sfx.playDisconnect();
+                topCallPill.classList.add('pill-disconnecting');
+                await sleep(950, token);
+
+                // 立刻切回拨号界面准备重拨 110
+                dialDisplay.textContent = '';
+                dialSub.style.opacity = '0';
+                viewChat.classList.add('translate-x-full');
+                await sleep(450, token);
+                pressDialDigit('1');
+                await sleep(260, token);
+                pressDialDigit('1');
+                await sleep(240, token);
+
+                /* ---------------- 第四幕：第一重反转——“恶作剧” ---------------- */
+                // 顶部横幅弹出打断重拨
+                addTextBubble("你不会真信了吧，哈哈哈，笑死了，你快回来吧。", false, token, true);
+                await showTopBanner("你不会真信了吧，哈哈哈，笑死了，你快回来吧。", token);
+                await sleep(450, token);
+
+                // 点击横幅切回聊天界面
+                triggerSubtlePress(topBanner);
+                await sleep(160, token);
+                hideTopBanner();
+                viewChat.classList.remove('translate-x-full');
+                scrollChatBottom();
+                await sleep(700, token);
+
+                // 生气快速回复：大晚上不要开这种玩笑，报假警是犯法的。
+                await typeSegment({
+                    py: "dawanshangbuyaokai",
+                    pyDisplay: "d'a'w'a'n's'h'a'n'g'b'u'y'a'o'k'a'i",
+                    cands: ["大晚上不要开", "大晚上", "不要开", "晚上"],
+                    commit: "大晚上不要开",
+                    keyDelay: 46
+                }, token);
+                await typeSegment({
+                    py: "zhezhongwanxiao",
+                    pyDisplay: "z'h'e'z'h'o'n'g'w'a'n'x'i'a'o",
+                    cands: ["这种玩笑", "这种", "玩笑", "这中"],
+                    commit: "这种玩笑，",
+                    keyDelay: 46
+                }, token);
+                await typeSegment({
+                    py: "baojiajingshifanfade",
+                    pyDisplay: "b'a'o'j'i'a'j'i'n'g's'h'i'f'a'n'f'a'd'e",
+                    cands: ["报假警是犯法的", "报假警", "犯法的", "是犯法的"],
+                    commit: "报假警是犯法的。",
+                    keyDelay: 46,
+                    useTouchPick: true
+                }, token);
+                await sendTypedMessage(token);
+
+                // 停顿 1.5 秒
+                await sleep(1500, token);
+
+                // 接着发送：烤串我都提在手里了，我现在上楼，你给我开门。
+                await typeSegment({
+                    py: "kaochuanwoudoutizaishoulile",
+                    pyDisplay: "k'a'o'c'h'u'a'n'w'o'd'o'u't'i'z'a'i's'h'o'u'l'i'l'e",
+                    cands: ["烤串我都提在手里了", "烤串我都", "提在手里了", "烤串"],
+                    commit: "烤串我都提在手里了，",
+                    keyDelay: 50
+                }, token);
+                await typeSegment({
+                    py: "woxianzaishanglou",
+                    pyDisplay: "w'o'x'i'a'n'z'a'i's'h'a'n'g'l'o'u",
+                    cands: ["我现在上楼", "我现在", "上楼", "现在上楼"],
+                    commit: "我现在上楼，",
+                    keyDelay: 50
+                }, token);
+                await typeSegment({
+                    py: "nigeiwokaimen",
+                    pyDisplay: "n'i'g'e'i'w'o'k'a'i'm'e'n",
+                    cands: ["你给我开门", "你给我", "给我开门", "开门"],
+                    commit: "你给我开门。",
+                    keyDelay: 52,
+                    useTouchPick: true
+                }, token);
+                await sendTypedMessage(token);
+
+                /* ---------------- 第五幕：终极留白与名片揭晓 ---------------- */
+                // 停顿 3 秒
+                await sleep(3000, token);
+
+                await typeSegment({
+                    py: "jialidemenzennemeguanjin",
+                    pyDisplay: "j'i'a'l'i'd'e'm'e'n'z'e'n'm'e'm'e'i'g'u'a'n'j'i'n",
+                    cands: ["家里的门怎么没关紧", "家里的门", "怎么没关紧", "没关紧"],
+                    commit: "家里的门怎么没关紧？",
+                    keyDelay: 56
+                }, token);
+                await sendTypedMessage(token);
+
+                await sleep(900, token);
+
+                await typeSegment({
+                    py: "wojinqule",
+                    pyDisplay: "w'o'j'i'n'q'u'l'e",
+                    cands: ["我进去了", "我进去", "进去了", "我进"],
+                    commit: "我进去了。",
+                    keyDelay: 58
+                }, token);
+                await sendTypedMessage(token);
+
+                // 停顿 1.5 秒 -> 轻微画面抖动 + 低沉闷响
+                await sleep(1500, token);
+                sfx.playThud();
+                stage.classList.add('stage-shake');
+                await sleep(860, token);
+                stage.classList.remove('stage-shake');
+
+                // 最后一句：你是谁？
+                await sleep(350, token);
+                await typeSegment({
+                    py: "nishishui",
+                    pyDisplay: "n'i's'h'i's'h'u'i",
+                    cands: ["你是谁", "你是", "是谁", "你事"],
+                    commit: "你是谁？",
+                    keyDelay: 72,
+                    pauseBeforePick: 260,
+                    useTouchPick: true
+                }, token);
+                await sendTypedMessage(token);
+
+                // 停顿 1 秒，对方发来神秘暗色模糊图片
+                await sleep(1000, token);
+                const imgCard = addMysteryImageBubble(token);
+                await sleep(1100, token);
+
+                // 自动点击图片 -> 纯黑屏 1.8 秒 -> 弹出「一只鸡」名片
+                triggerSubtlePress(imgCard);
+                await sleep(180, token);
+                blackOverlay.classList.remove('opacity-0', 'pointer-events-none');
+                blackOverlay.classList.add('opacity-100');
+
+                await sleep(1800, token);
+                profileCard.classList.remove('profile-card-hidden');
+                profileCard.classList.add('profile-card-visible');
+
+            } catch (e) {
+                if (e.message !== 'CANCELLED') console.error(e);
+            }
+        }
+
+        /* ==========================================================================
+           6. 静默解锁音频与右下角声音开关绑定
+           ========================================================================== */
+        function unlockAudioSilently() {
+            try { sfx.init(); } catch (e) {}
+            document.removeEventListener('pointerdown', unlockAudioSilently);
+            document.removeEventListener('touchstart', unlockAudioSilently);
+            document.removeEventListener('click', unlockAudioSilently);
+        }
+        document.addEventListener('pointerdown', unlockAudioSilently, { passive: true });
+        document.addEventListener('touchstart', unlockAudioSilently, { passive: true });
+        document.addEventListener('click', unlockAudioSilently, { passive: true });
+
+        soundToggle.addEventListener('click', () => {
+            sfx.init();
+            sfx.muted = !sfx.muted;
+            if (sfx.muted) {
+                iconSoundOn.classList.add('hidden');
+                iconSoundOff.classList.remove('hidden');
+                soundToggle.title = '开启声音';
+                soundToggle.setAttribute('aria-label', '开启声音');
+            } else {
+                iconSoundOn.classList.remove('hidden');
+                iconSoundOff.classList.add('hidden');
+                soundToggle.title = '关闭声音';
+                soundToggle.setAttribute('aria-label', '关闭声音');
+            }
+        });
+
+        window.onload = function () {
+            buildIOSKeyboard();
+            try { sfx.init(); } catch (e) {}
+            playStory();
+        };
+    </script>
+</body>
+</html>
